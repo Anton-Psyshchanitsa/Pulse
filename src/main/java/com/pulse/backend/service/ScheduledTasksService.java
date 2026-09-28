@@ -18,4 +18,11 @@ public class ScheduledTasksService {
         int count = dataIngestionService.ingestUsgsData();
         log.info("Completed USGS earthquakes ingestion: {} events", count);
     }
+
+    @Scheduled(fixedRate = 3600000)
+    public void fetchNasaFires() {
+        log.info("Starting scheduled NASA FIRMS fires ingestion");
+        int count = dataIngestionService.ingestNasaFires();
+        log.info("Completed NASA FIRMS fires ingestion: {} events", count);
+    }
 }

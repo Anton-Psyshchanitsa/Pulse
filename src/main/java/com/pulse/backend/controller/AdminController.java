@@ -24,4 +24,14 @@ public class AdminController {
                 "source", "USGS"
         ));
     }
+
+    @PostMapping("/ingest/nasa")
+    public ResponseEntity<Map<String, Object>> ingestNasa() {
+        int count = dataIngestionService.ingestNasaFires();
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "eventsIngested", count,
+                "source", "NASA_FIRMS"
+        ));
+    }
 }

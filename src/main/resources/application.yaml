@@ -16,22 +16,22 @@ spring:
     properties:
       hibernate:
         format_sql: true
-        jdbc:
-          lob:
-            non_contextual_creation: true
 
 server:
   port: 8080
+
+nasa:
+  firms:
+    api-key: df61aa25a4dff26198961d2cbb2dd5bb
+    source: VIIRS_SNPP_NRT
+    area: world
+    day-range: 1
 
 logging:
   level:
     org:
       hibernate:
         SQL: DEBUG
-        type:
-          descriptor:
-            sql:
-              BasicBinder: TRACE
     com:
       pulse:
         backend: DEBUG
