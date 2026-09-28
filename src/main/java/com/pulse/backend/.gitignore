@@ -1,33 +1,32 @@
-HELP.md
-target/
-!.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
+.env
+*.env
+!.env.example
 
-.mvn/
-mvnw
-mvnw.cmd
+docker/postgres_data/
+docker/pgadmin_data/
 
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-
-.idea
-*.iws
+.idea/
 *.iml
-*.ipr
-
 .vscode/
-
-*.log
 
 .DS_Store
 Thumbs.db
+desktop.ini
 
-application-local.yaml
-application-dev.yaml
-application-prod.yaml
+*.log
+logs/
+
+secrets/
+*.key
+*.pem
+
+backend/target/
+backend/.mvn/
+backend/mvnw
+backend/mvnw.cmd
+backend/*.iml
+
+android/build/
+android/.gradle/
+android/local.properties
+android/*.iml
