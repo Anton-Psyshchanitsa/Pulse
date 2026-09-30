@@ -12,17 +12,17 @@ public class ScheduledTasksService {
 
     private final DataIngestionService dataIngestionService;
 
-    @Scheduled(fixedRate = 600000)
-    public void fetchUsgsEarthquakes() {
-        log.info("Starting scheduled USGS earthquakes ingestion");
-        int count = dataIngestionService.ingestUsgsData();
-        log.info("Completed USGS earthquakes ingestion: {} events", count);
+    @Scheduled(initialDelay = 900000, fixedRate = 900000)
+    public void refreshCrisisFeeds() {
+        log.info("Scheduled ingest: USGS + EONET + GDACS");
+        dataIngestionService.ingestUsgsData();
+        dataIngestionService.ingestEonetEvents();
+        dataIngestionService.ingestGdacsEvents();
     }
 
-    @Scheduled(fixedRate = 3600000)
-    public void fetchNasaFires() {
-        log.info("Starting scheduled NASA FIRMS fires ingestion");
-        int count = dataIngestionService.ingestNasaFires();
-        log.info("Completed NASA FIRMS fires ingestion: {} events", count);
+    @Scheduled(initialDelay = 10800000, fixedRate = 10800000)
+    public void refreshNasaFires() {
+        log.info("Scheduled ingest: NASA FIRMS");
+        dataIngestionService.ingestNasaFires();
     }
 }

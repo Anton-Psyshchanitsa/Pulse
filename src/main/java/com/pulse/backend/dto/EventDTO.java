@@ -16,6 +16,7 @@ import java.time.Instant;
 public class EventDTO {
 
     private Long id;
+    private String sourceEventId;
     private EventType type;
     private String title;
     private String description;

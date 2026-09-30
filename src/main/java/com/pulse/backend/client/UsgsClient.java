@@ -3,32 +3,31 @@ package com.pulse.backend.client;
 import com.pulse.backend.external.usgs.UsgsResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
-import reactor.core.publisher.Mono;
 
 @Component
 @RequiredArgsConstructor
 @Slf4j
 public class UsgsClient {
 
-    private static final String USGS_API_URL = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson";
+    private final WebClient pulseWebClient;
 
-    private final WebClient.Builder webClientBuilder;
+    @Value("${ingest.usgs-feed}")
+    private String usgsFeed;
 
     public UsgsResponse fetchEarthquakes() {
         try {
-            log.info("Fetching USGS earthquakes");
-
-            Mono<UsgsResponse> response = webClientBuilder.build()
-                    .get()
-                    .uri(USGS_API_URL)
+            log.info("Fetching USGS earthquakes from {}", usgsFeed);
+            UsgsResponse response = pulseWebClient.get()
+                    .uri(usgsFeed)
                     .retrieve()
-                    .bodyToMono(UsgsResponse.class);
-
-            return response.block();
+                    .bodyToMono(UsgsResponse.class)
+                    .block();
+            return response != null ? response : new UsgsResponse();
         } catch (Exception e) {
-            log.error("Failed to fetch USGS data", e);
+            log.error("Failed to fetch USGS data: {}", e.getMessage());
             return new UsgsResponse();
         }
     }
