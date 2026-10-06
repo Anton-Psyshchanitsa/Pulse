@@ -75,16 +75,14 @@ class PulseViewModel(
         _uiState.update { it.copy(selectedEvent = event) }
     }
 
-    fun filteredEvents(now: Instant = Instant.now()): List<PulseEvent> =
-        _uiState.value.let { state ->
-            filterEvents(
-                events = state.events,
-                category = state.category,
-                timeRange = state.timeRange,
-                query = state.query,
-                now = now
-            )
-        }
+    fun filteredEvents(state: PulseUiState, now: Instant = Instant.now()): List<PulseEvent> =
+        filterEvents(
+            events = state.events,
+            category = state.category,
+            timeRange = state.timeRange,
+            query = state.query,
+            now = now
+        )
 
     private companion object {
         val STALE_AFTER: Duration = Duration.ofMinutes(30)

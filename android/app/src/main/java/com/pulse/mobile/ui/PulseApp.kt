@@ -22,6 +22,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -54,7 +55,14 @@ private enum class PulseDestination(
 @Composable
 fun PulseApp(viewModel: PulseViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val visibleEvents = viewModel.filteredEvents()
+    val visibleEvents = remember(
+        uiState.events,
+        uiState.category,
+        uiState.timeRange,
+        uiState.query
+    ) {
+        viewModel.filteredEvents(uiState)
+    }
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
