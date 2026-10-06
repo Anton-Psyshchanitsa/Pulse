@@ -1,58 +1,61 @@
 package com.pulse.mobile.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+    primary = PulsePrimary,
+    onPrimary = PulseInk,
+    secondary = PulseSecondary,
+    onSecondary = PulseInk,
+    tertiary = PulseTertiary,
+    onTertiary = PulseInk,
+    error = PulseError,
+    background = PulseInk,
+    onBackground = PulseOnSurface,
+    surface = PulseSurface,
+    onSurface = PulseOnSurface,
+    surfaceVariant = PulseSurfaceHigh,
+    onSurfaceVariant = PulseOnSurfaceMuted,
+    surfaceContainer = PulseSurface,
+    surfaceContainerHigh = PulseSurfaceHigh
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    primary = ColorTokens.Primary,
+    onPrimary = PulseLightSurface,
+    secondary = ColorTokens.Secondary,
+    tertiary = ColorTokens.Tertiary,
+    error = ColorTokens.Error,
+    background = PulseLightBackground,
+    onBackground = ColorTokens.OnSurface,
+    surface = PulseLightSurface,
+    onSurface = ColorTokens.OnSurface,
+    surfaceVariant = ColorTokens.SurfaceVariant,
+    onSurfaceVariant = ColorTokens.OnSurfaceVariant
 )
 
 @Composable
 fun PulseTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
         typography = Typography,
         content = content
     )
+}
+
+private object ColorTokens {
+    val Primary = androidx.compose.ui.graphics.Color(0xFF006B5A)
+    val Secondary = androidx.compose.ui.graphics.Color(0xFF315D9A)
+    val Tertiary = androidx.compose.ui.graphics.Color(0xFF815A00)
+    val Error = androidx.compose.ui.graphics.Color(0xFFBA1A1A)
+    val OnSurface = androidx.compose.ui.graphics.Color(0xFF17212B)
+    val SurfaceVariant = androidx.compose.ui.graphics.Color(0xFFE4EAF0)
+    val OnSurfaceVariant = androidx.compose.ui.graphics.Color(0xFF465563)
 }

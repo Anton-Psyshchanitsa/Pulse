@@ -2,10 +2,14 @@ package com.pulse.mobile.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
-
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+val PulseInk = Color(0xFF0B1016)
+val PulseSurface = Color(0xFF111922)
+val PulseSurfaceHigh = Color(0xFF19232D)
+val PulsePrimary = Color(0xFF71D7C0)
+val PulseSecondary = Color(0xFF75A9FF)
+val PulseTertiary = Color(0xFFE6B85C)
+val PulseError = Color(0xFFF06464)
+val PulseOnSurface = Color(0xFFE7EDF4)
+val PulseOnSurfaceMuted = Color(0xFF9AA9B8)
+val PulseLightBackground = Color(0xFFF2F5F8)
+val PulseLightSurface = Color(0xFFFFFFFF)
