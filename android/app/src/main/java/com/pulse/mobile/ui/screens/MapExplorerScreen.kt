@@ -107,7 +107,7 @@ fun MapExplorerScreen(
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = stringResource(R.string.preview_data_notice),
+                    text = stringResource(R.string.live_data_notice),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.tertiary
                 )
@@ -146,7 +146,7 @@ fun MapExplorerScreen(
                     )
                     Spacer(Modifier.width(7.dp))
                     Text(
-                        text = stringResource(R.string.map_preview_label),
+                        text = stringResource(R.string.map_live_label),
                         style = MaterialTheme.typography.labelSmall
                     )
                 }

@@ -5,7 +5,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.pulse.mobile.data.DemoEventRepository
 import com.pulse.mobile.presentation.PulseViewModel
 import com.pulse.mobile.presentation.PulseViewModelFactory
 import com.pulse.mobile.ui.PulseApp
@@ -18,7 +17,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             PulseTheme {
                 val viewModel: PulseViewModel = viewModel(
-                    factory = PulseViewModelFactory(DemoEventRepository())
+                    factory = PulseViewModelFactory((application as PulseApplication).eventRepository)
                 )
                 PulseApp(viewModel)
             }

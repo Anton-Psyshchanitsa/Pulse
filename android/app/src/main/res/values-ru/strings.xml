@@ -8,8 +8,8 @@
     <string name="close_search">Закрыть поиск</string>
     <string name="search_placeholder">Место, событие или источник</string>
     <string name="global_situation">События в мире</string>
-    <string name="preview_data_notice">Предпросмотр на примерах</string>
-    <string name="map_preview_label">ПРЕДПРОСМОТР КАРТЫ</string>
+    <string name="live_data_notice">События поступают от сервера Pulse</string>
+    <string name="map_live_label">КАРТА СОБЫТИЙ PULSE</string>
     <string name="map_canvas_description">Интерактивная карта мира с маркерами событий. Список событий доступен на вкладке «Хронология».</string>
     <string name="no_events_match">Нет событий по выбранным фильтрам</string>
     <string name="filter_all">Все</string>
@@ -21,6 +21,13 @@
     <string name="timeline_title">Хронология событий</string>
     <string name="timeline_subtitle">Недавние события из подключённых источников</string>
     <string name="timeline_empty">За этот период событий нет.</string>
+    <string name="feed_loading">Загрузка событий…</string>
+    <string name="feed_load_failed">Не удалось загрузить события. Проверьте соединение и повторите попытку.</string>
+    <string name="feed_offline_cached">Не удалось обновить. Показаны сохранённые события.</string>
+    <string name="feed_stale">Показаны сохранённые события. Данные могут быть устаревшими.</string>
+    <string name="feed_updated">Лента событий обновлена с сервера.</string>
+    <string name="feed_last_updated">Обновлено %1$s</string>
+    <string name="feed_refresh">Обновить</string>
     <string name="settings_title">Настройки</string>
     <string name="settings_preview_notice">Это предварительные настройки — они пока не сохраняются.</string>
     <string name="notifications_title">Push-уведомления</string>

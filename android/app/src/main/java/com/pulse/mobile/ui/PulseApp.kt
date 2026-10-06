@@ -2,8 +2,11 @@ package com.pulse.mobile.ui
 
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.automirrored.outlined.List
@@ -31,6 +34,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.pulse.mobile.R
 import com.pulse.mobile.presentation.PulseViewModel
+import com.pulse.mobile.ui.components.FeedStatus
 import com.pulse.mobile.ui.screens.EventDetailsSheet
 import com.pulse.mobile.ui.screens.EventTimelineScreen
 import com.pulse.mobile.ui.screens.MapExplorerScreen
@@ -111,31 +115,38 @@ fun PulseApp(viewModel: PulseViewModel) {
                         }
                     }
 
-                    NavHost(
-                        navController = navController,
-                        startDestination = PulseDestination.MAP.route,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        composable(PulseDestination.MAP.route) {
-                            MapExplorerScreen(
-                                events = visibleEvents,
-                                category = uiState.category,
-                                timeRange = uiState.timeRange,
-                                query = uiState.query,
-                                onCategorySelected = viewModel::selectCategory,
-                                onTimeRangeSelected = viewModel::selectTimeRange,
-                                onQueryChanged = viewModel::updateQuery,
-                                onEventSelected = viewModel::selectEvent
-                            )
-                        }
-                        composable(PulseDestination.TIMELINE.route) {
-                            EventTimelineScreen(
-                                events = visibleEvents,
-                                onEventSelected = viewModel::selectEvent
-                            )
-                        }
-                        composable(PulseDestination.SETTINGS.route) {
-                            SettingsScreen()
+                    Column(Modifier.weight(1f)) {
+                        FeedStatus(
+                            state = uiState,
+                            onRefresh = viewModel::refresh
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        NavHost(
+                            navController = navController,
+                            startDestination = PulseDestination.MAP.route,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            composable(PulseDestination.MAP.route) {
+                                MapExplorerScreen(
+                                    events = visibleEvents,
+                                    category = uiState.category,
+                                    timeRange = uiState.timeRange,
+                                    query = uiState.query,
+                                    onCategorySelected = viewModel::selectCategory,
+                                    onTimeRangeSelected = viewModel::selectTimeRange,
+                                    onQueryChanged = viewModel::updateQuery,
+                                    onEventSelected = viewModel::selectEvent
+                                )
+                            }
+                            composable(PulseDestination.TIMELINE.route) {
+                                EventTimelineScreen(
+                                    events = visibleEvents,
+                                    onEventSelected = viewModel::selectEvent
+                                )
+                            }
+                            composable(PulseDestination.SETTINGS.route) {
+                                SettingsScreen()
+                            }
                         }
                     }
                 }

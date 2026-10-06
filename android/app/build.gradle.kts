@@ -1,7 +1,34 @@
+import java.net.URI
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
+
+val pulseApiBaseUrl = providers.gradleProperty("PULSE_API_BASE_URL")
+    .orElse(providers.environmentVariable("PULSE_API_BASE_URL"))
+    .orElse("http://10.0.2.2:8080/")
+    .get()
+    .let { if (it.endsWith("/")) it else "$it/" }
+    .also { configuredUrl ->
+        val uri = URI(configuredUrl)
+        require(uri.scheme == "http" || uri.scheme == "https") {
+            "PULSE_API_BASE_URL must use HTTP or HTTPS."
+        }
+        require(
+            !uri.host.isNullOrBlank() &&
+                uri.userInfo == null &&
+                uri.query == null &&
+                uri.fragment == null
+        ) {
+            "PULSE_API_BASE_URL must be an absolute base URL without credentials, query, or fragment."
+        }
+    }
+    .replace("\\", "\\\\")
+    .replace("\"", "\\\"")
+    .replace("\n", "\\n")
+    .replace("\r", "\\r")
 
 android {
     namespace = "com.pulse.mobile"
@@ -15,12 +42,17 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "PULSE_API_BASE_URL", "\"$pulseApiBaseUrl\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        debug {
+            manifestPlaceholders["allowCleartextTraffic"] = pulseApiBaseUrl.startsWith("http://").toString()
+        }
         release {
+            manifestPlaceholders["allowCleartextTraffic"] = "false"
             optimization {
                 enable = false
             }
@@ -33,6 +65,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -51,7 +84,15 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.maplibre.android)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+    implementation(libs.gson)
+    implementation(libs.kotlinx.coroutines.android)
+    ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

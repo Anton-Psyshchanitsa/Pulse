@@ -1,0 +1,27 @@
+package com.pulse.mobile
+
+import android.app.Application
+import androidx.room.Room
+import com.pulse.mobile.data.NetworkEventRepository
+import com.pulse.mobile.data.RoomEventLocalStore
+import com.pulse.mobile.data.local.PulseDatabase
+import com.pulse.mobile.data.remote.PulseNetwork
+import com.pulse.mobile.domain.repository.EventRepository
+
+class PulseApplication : Application() {
+    lateinit var eventRepository: EventRepository
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        val database = Room.databaseBuilder(
+            applicationContext,
+            PulseDatabase::class.java,
+            "pulse-events.db"
+        ).build()
+        eventRepository = NetworkEventRepository(
+            eventApi = PulseNetwork.createApi(BuildConfig.PULSE_API_BASE_URL),
+            localStore = RoomEventLocalStore(database.eventDao())
+        )
+    }
+}

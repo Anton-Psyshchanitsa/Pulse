@@ -1,7 +1,8 @@
 package com.pulse.mobile.domain.repository
 
-import com.pulse.mobile.domain.model.PulseEvent
+import kotlinx.coroutines.flow.Flow
 
 interface EventRepository {
-    fun getEvents(): List<PulseEvent>
+    fun observeEvents(): Flow<EventFeedSnapshot>
+    suspend fun refresh(): EventRefreshResult
 }
