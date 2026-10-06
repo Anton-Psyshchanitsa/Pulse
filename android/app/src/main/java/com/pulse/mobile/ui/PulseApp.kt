@@ -35,6 +35,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.pulse.mobile.R
 import com.pulse.mobile.presentation.PulseViewModel
+import com.pulse.mobile.presentation.SettingsUiState
+import com.pulse.mobile.presentation.SettingsViewModel
 import com.pulse.mobile.ui.components.FeedStatus
 import com.pulse.mobile.ui.screens.EventDetailsSheet
 import com.pulse.mobile.ui.screens.EventTimelineScreen
@@ -53,7 +55,11 @@ private enum class PulseDestination(
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun PulseApp(viewModel: PulseViewModel) {
+fun PulseApp(
+    viewModel: PulseViewModel,
+    settingsViewModel: SettingsViewModel,
+    settingsState: SettingsUiState
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val visibleEvents = remember(
         uiState.events,
@@ -153,7 +159,11 @@ fun PulseApp(viewModel: PulseViewModel) {
                                 )
                             }
                             composable(PulseDestination.SETTINGS.route) {
-                                SettingsScreen()
+                                SettingsScreen(
+                                    state = settingsState,
+                                    onThemeSelected = settingsViewModel::setTheme,
+                                    onLanguageSelected = settingsViewModel::setLanguage
+                                )
                             }
                         }
                     }

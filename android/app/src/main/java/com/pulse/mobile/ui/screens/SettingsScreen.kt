@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,10 +25,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pulse.mobile.R
+import com.pulse.mobile.domain.model.AppLanguage
+import com.pulse.mobile.domain.model.ThemePreference
+import com.pulse.mobile.presentation.SettingsUiState
 import com.pulse.mobile.ui.components.PulseHeader
 
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(
+    state: SettingsUiState,
+    onThemeSelected: (ThemePreference) -> Unit,
+    onLanguageSelected: (AppLanguage) -> Unit
+) {
     var notificationsEnabled by rememberSaveable { mutableStateOf(false) }
     var criticalOnly by rememberSaveable { mutableStateOf(true) }
 
@@ -44,6 +53,35 @@ fun SettingsScreen() {
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold
         )
+        if (state.error) {
+            Text(
+                text = stringResource(R.string.settings_save_failed),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+        SettingsChoiceSection(
+            title = stringResource(R.string.theme_title),
+            options = listOf(
+                ThemePreference.SYSTEM to stringResource(R.string.theme_system),
+                ThemePreference.LIGHT to stringResource(R.string.theme_light),
+                ThemePreference.DARK to stringResource(R.string.theme_dark)
+            ),
+            selected = state.settings.theme,
+            onSelected = onThemeSelected
+        )
+        HorizontalDivider()
+        SettingsChoiceSection(
+            title = stringResource(R.string.language_title),
+            options = listOf(
+                AppLanguage.SYSTEM to stringResource(R.string.language_system),
+                AppLanguage.RUSSIAN to stringResource(R.string.language_russian),
+                AppLanguage.ENGLISH to stringResource(R.string.language_english)
+            ),
+            selected = state.settings.language,
+            onSelected = onLanguageSelected
+        )
+        HorizontalDivider()
         Text(
             text = stringResource(R.string.settings_preview_notice),
             style = MaterialTheme.typography.bodyMedium,
@@ -74,6 +112,41 @@ fun SettingsScreen() {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+@Composable
+private fun <T> SettingsChoiceSection(
+    title: String,
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelected: (T) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+        options.forEach { (value, label) ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onSelected(value) }
+                    .padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(
+                    selected = selected == value,
+                    onClick = { onSelected(value) }
+                )
+                Text(
+                    text = label,
+                    modifier = Modifier.padding(start = 8.dp),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            }
         }
     }
 }

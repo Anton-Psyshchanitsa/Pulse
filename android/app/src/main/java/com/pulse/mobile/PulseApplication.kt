@@ -6,14 +6,19 @@ import com.pulse.mobile.data.NetworkEventRepository
 import com.pulse.mobile.data.RoomEventLocalStore
 import com.pulse.mobile.data.local.PulseDatabase
 import com.pulse.mobile.data.remote.PulseNetwork
+import com.pulse.mobile.data.settings.DataStoreSettingsRepository
 import com.pulse.mobile.domain.repository.EventRepository
+import com.pulse.mobile.domain.repository.SettingsRepository
 
 class PulseApplication : Application() {
     lateinit var eventRepository: EventRepository
         private set
+    lateinit var settingsRepository: SettingsRepository
+        private set
 
     override fun onCreate() {
         super.onCreate()
+        settingsRepository = DataStoreSettingsRepository(applicationContext)
         val database = Room.databaseBuilder(
             applicationContext,
             PulseDatabase::class.java,

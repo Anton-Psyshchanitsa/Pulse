@@ -29,7 +29,16 @@
     <string name="feed_last_updated">Updated %1$s</string>
     <string name="feed_refresh">Refresh</string>
     <string name="settings_title">Settings</string>
-    <string name="settings_preview_notice">Preferences are a local preview and are not saved yet.</string>
+    <string name="settings_preview_notice">Theme and language are saved on this device. Notifications are not connected yet.</string>
+    <string name="settings_save_failed">Could not save settings. Please try again.</string>
+    <string name="theme_title">Appearance</string>
+    <string name="theme_system">System default</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="language_title">App language</string>
+    <string name="language_system">System default</string>
+    <string name="language_russian">Russian</string>
+    <string name="language_english">English</string>
     <string name="notifications_title">Push notifications</string>
     <string name="notifications_description">Receive alerts about important events.</string>
     <string name="critical_alerts_title">Critical events only</string>

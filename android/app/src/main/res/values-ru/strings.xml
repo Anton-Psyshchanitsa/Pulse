@@ -29,7 +29,16 @@
     <string name="feed_last_updated">Обновлено %1$s</string>
     <string name="feed_refresh">Обновить</string>
     <string name="settings_title">Настройки</string>
-    <string name="settings_preview_notice">Это предварительные настройки — они пока не сохраняются.</string>
+    <string name="settings_preview_notice">Тема и язык сохраняются на устройстве. Уведомления пока не подключены.</string>
+    <string name="settings_save_failed">Не удалось сохранить настройки. Попробуйте ещё раз.</string>
+    <string name="theme_title">Оформление</string>
+    <string name="theme_system">Как в системе</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="language_title">Язык приложения</string>
+    <string name="language_system">Как в системе</string>
+    <string name="language_russian">Русский</string>
+    <string name="language_english">Английский</string>
     <string name="notifications_title">Push-уведомления</string>
     <string name="notifications_description">Получать уведомления о важных событиях.</string>
     <string name="critical_alerts_title">Только критические события</string>
