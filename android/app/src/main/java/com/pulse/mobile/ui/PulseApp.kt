@@ -155,6 +155,12 @@ fun PulseApp(
                             composable(PulseDestination.TIMELINE.route) {
                                 EventTimelineScreen(
                                     events = visibleEvents,
+                                    category = uiState.category,
+                                    timeRange = uiState.timeRange,
+                                    query = uiState.query,
+                                    onCategorySelected = viewModel::selectCategory,
+                                    onTimeRangeSelected = viewModel::selectTimeRange,
+                                    onQueryChanged = viewModel::updateQuery,
                                     onEventSelected = viewModel::selectEvent
                                 )
                             }

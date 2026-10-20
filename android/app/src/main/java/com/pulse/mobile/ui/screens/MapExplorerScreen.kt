@@ -1,6 +1,5 @@
 package com.pulse.mobile.ui.screens
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,18 +13,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +34,7 @@ import com.pulse.mobile.domain.model.EventCategory
 import com.pulse.mobile.domain.model.PulseEvent
 import com.pulse.mobile.domain.model.TimeRange
 import com.pulse.mobile.ui.components.EventCard
+import com.pulse.mobile.ui.components.EventFilterControls
 import com.pulse.mobile.ui.components.PulseHeader
 import com.pulse.mobile.ui.map.MapEventLayer
 import com.pulse.mobile.ui.map.MapLayerControls
@@ -74,37 +66,23 @@ fun MapExplorerScreen(
             .padding(top = 14.dp, bottom = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        PulseHeader(onSearchClick = { searchVisible = !searchVisible })
-        if (searchVisible) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = onQueryChanged,
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                leadingIcon = {
-                    Icon(Icons.Outlined.Search, contentDescription = null)
-                },
-                trailingIcon = {
-                    IconButton(onClick = {
-                        onQueryChanged("")
-                        searchVisible = false
-                    }) {
-                        Icon(
-                            Icons.Outlined.Close,
-                            contentDescription = stringResource(R.string.close_search)
-                        )
-                    }
-                },
-                placeholder = { Text(stringResource(R.string.search_placeholder)) },
-                shape = RoundedCornerShape(16.dp),
-                colors = TextFieldDefaults.colors()
-            )
-        }
-        CategoryFilters(
+        PulseHeader(onSearchClick = {
+            if (searchVisible || query.isNotBlank()) {
+                onQueryChanged("")
+                searchVisible = false
+            } else {
+                searchVisible = true
+            }
+        })
+        EventFilterControls(
             category = category,
             timeRange = timeRange,
+            query = query,
+            searchVisible = searchVisible,
             onCategorySelected = onCategorySelected,
-            onTimeRangeSelected = onTimeRangeSelected
+            onTimeRangeSelected = onTimeRangeSelected,
+            onQueryChanged = onQueryChanged,
+            onSearchVisibilityChanged = { searchVisible = it }
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -221,54 +199,4 @@ fun MapExplorerScreen(
             }
         }
     }
-}
-
-@Composable
-private fun CategoryFilters(
-    category: EventCategory,
-    timeRange: TimeRange,
-    onCategorySelected: (EventCategory) -> Unit,
-    onTimeRangeSelected: (TimeRange) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        EventCategory.entries.forEach { item ->
-            FilterChip(
-                selected = category == item,
-                onClick = { onCategorySelected(item) },
-                label = { Text(categoryLabel(item)) }
-            )
-        }
-        Spacer(Modifier.width(4.dp))
-        listOf(TimeRange.DAY, TimeRange.WEEK).forEach { item ->
-            FilterChip(
-                selected = timeRange == item,
-                onClick = { onTimeRangeSelected(item) },
-                label = {
-                    Text(
-                        text = timeRangeLabel(item),
-                    )
-                }
-            )
-        }
-    }
-}
-
-@Composable
-private fun categoryLabel(category: EventCategory): String = when (category) {
-    EventCategory.ALL -> stringResource(R.string.filter_all)
-    EventCategory.HAZARDS -> stringResource(R.string.filter_hazards)
-    EventCategory.CONFLICTS -> stringResource(R.string.filter_conflicts)
-    EventCategory.HUMANITARIAN -> stringResource(R.string.filter_humanitarian)
-}
-
-@Composable
-private fun timeRangeLabel(timeRange: TimeRange): String = when (timeRange) {
-    TimeRange.DAY -> stringResource(R.string.range_24h)
-    TimeRange.WEEK -> stringResource(R.string.range_7d)
 }

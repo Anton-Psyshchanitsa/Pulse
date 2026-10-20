@@ -47,6 +47,29 @@ class FilterEventsTest {
     }
 
     @Test
+    fun searchesRegionAndSource() {
+        val byRegion = filterEvents(
+            events = events.map {
+                if (it.sourceEventId == "eq-recent") it.copy(region = "Hokkaido") else it
+            },
+            category = EventCategory.ALL,
+            timeRange = TimeRange.WEEK,
+            query = "hokkaido",
+            now = now
+        )
+        val bySource = filterEvents(
+            events = events,
+            category = EventCategory.ALL,
+            timeRange = TimeRange.WEEK,
+            query = "test",
+            now = now
+        )
+
+        assertEquals(listOf("eq-recent"), byRegion.map(PulseEvent::sourceEventId))
+        assertEquals(3, bySource.size)
+    }
+
+    @Test
     fun returnsMatchingEventsNewestFirst() {
         val result = filterEvents(
             events = events,

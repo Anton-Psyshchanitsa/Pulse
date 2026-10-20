@@ -31,6 +31,7 @@ class FilterEvents {
                     event.title.contains(normalizedQuery, ignoreCase = true) ||
                     event.description.contains(normalizedQuery, ignoreCase = true) ||
                     event.country.contains(normalizedQuery, ignoreCase = true) ||
+                    event.region.contains(normalizedQuery, ignoreCase = true) ||
                     event.source.contains(normalizedQuery, ignoreCase = true)
             }
             .sortedByDescending(PulseEvent::timestamp)
