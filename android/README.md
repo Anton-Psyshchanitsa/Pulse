@@ -8,6 +8,8 @@ On a physical device, `10.0.2.2` does not refer to the development computer. Set
 
 The app uses the backend Java 21 API contract independently from Android's Gradle JDK selection. Changing the backend runtime or Android Gradle JDK is not required to configure this endpoint.
 
+The map provides independently enabled event layers for hazards, conflicts, humanitarian events, and other event types. Layer selection affects map markers only; timeline data and the shared category filters are unchanged.
+
 ## Map tiles
 
 The current online map uses raster tiles from the OpenStreetMap Foundation tile service. The map displays OpenStreetMap attribution and links to its copyright and licence information. Pulse sends a stable application User-Agent and uses HTTP response caching; it does not prefetch tiles or provide offline-region downloads.

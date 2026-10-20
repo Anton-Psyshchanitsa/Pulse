@@ -12,6 +12,16 @@
     <string name="map_live_label">КАРТА СОБЫТИЙ PULSE</string>
     <string name="map_canvas_description">Интерактивная карта мира с маркерами событий. Список событий доступен на вкладке «Хронология».</string>
     <string name="map_attribution">© OpenStreetMap contributors</string>
+    <string name="map_legend_show">Обозначения</string>
+    <string name="map_legend_hide">Скрыть обозначения</string>
+    <string name="map_legend_title">Серьёзность событий</string>
+    <string name="map_layers_show">Слои</string>
+    <string name="map_layers_hide">Скрыть слои</string>
+    <string name="map_layer_hazards">Опасности</string>
+    <string name="map_layer_conflicts">Конфликты</string>
+    <string name="map_layer_humanitarian">Гуманитарные</string>
+    <string name="map_layer_other">Другие события</string>
+    <string name="map_no_events_in_layers">Нет событий во включённых слоях карты</string>
     <string name="no_events_match">Нет событий по выбранным фильтрам</string>
     <string name="filter_all">Все</string>
     <string name="filter_hazards">Опасности</string>

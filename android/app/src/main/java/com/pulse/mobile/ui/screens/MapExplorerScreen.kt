@@ -44,7 +44,11 @@ import com.pulse.mobile.domain.model.PulseEvent
 import com.pulse.mobile.domain.model.TimeRange
 import com.pulse.mobile.ui.components.EventCard
 import com.pulse.mobile.ui.components.PulseHeader
+import com.pulse.mobile.ui.map.MapEventLayer
+import com.pulse.mobile.ui.map.MapLayerControls
+import com.pulse.mobile.ui.map.MapSeverityLegend
 import com.pulse.mobile.ui.map.PulseMapView
+import com.pulse.mobile.ui.map.filterByMapLayers
 
 @Composable
 fun MapExplorerScreen(
@@ -58,6 +62,10 @@ fun MapExplorerScreen(
     onEventSelected: (PulseEvent) -> Unit
 ) {
     var searchVisible by remember { mutableStateOf(false) }
+    var enabledMapLayers by remember { mutableStateOf(MapEventLayer.entries.toSet()) }
+    val mapEvents = remember(events, enabledMapLayers) {
+        events.filterByMapLayers(enabledMapLayers)
+    }
     val uriHandler = LocalUriHandler.current
     Column(
         modifier = Modifier
@@ -127,9 +135,14 @@ fun MapExplorerScreen(
                 .fillMaxWidth()
         ) {
             PulseMapView(
-                events = events,
+                events = mapEvents,
                 onEventSelected = onEventSelected,
                 modifier = Modifier.fillMaxSize()
+            )
+            MapSeverityLegend(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 8.dp, top = 52.dp)
             )
             TextButton(
                 onClick = {
@@ -141,6 +154,19 @@ fun MapExplorerScreen(
             ) {
                 Text(stringResource(R.string.map_attribution))
             }
+            MapLayerControls(
+                enabledLayers = enabledMapLayers,
+                onLayerToggled = { layer ->
+                    enabledMapLayers = if (layer in enabledMapLayers) {
+                        enabledMapLayers - layer
+                    } else {
+                        enabledMapLayers + layer
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 46.dp, end = 8.dp)
+            )
             Surface(
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -164,7 +190,7 @@ fun MapExplorerScreen(
                     )
                 }
             }
-            events.firstOrNull()?.let { event ->
+            mapEvents.firstOrNull()?.let { event ->
                 EventCard(
                     event = event,
                     onClick = { onEventSelected(event) },
@@ -174,14 +200,20 @@ fun MapExplorerScreen(
                         .padding(12.dp)
                 )
             }
-            if (events.isEmpty()) {
+            if (mapEvents.isEmpty()) {
                 Surface(
                     modifier = Modifier.align(Alignment.Center),
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surface
                 ) {
                     Text(
-                        text = stringResource(R.string.no_events_match),
+                        text = stringResource(
+                            if (events.isEmpty()) {
+                                R.string.no_events_match
+                            } else {
+                                R.string.map_no_events_in_layers
+                            }
+                        ),
                         modifier = Modifier.padding(16.dp),
                         style = MaterialTheme.typography.bodyMedium
                     )

@@ -41,6 +41,15 @@ private const val EVENT_LAYER_ID = "pulse-event-points"
 private const val EVENT_ID_PROPERTY = "pulse_event_id"
 private const val EVENT_COLOR_PROPERTY = "pulse_event_color"
 
+internal object MapEventStyle {
+    fun severityColor(severity: EventSeverity): String = when (severity) {
+        EventSeverity.LOW -> "#58C6A9"
+        EventSeverity.MEDIUM -> "#E6B85C"
+        EventSeverity.HIGH -> "#F28A5C"
+        EventSeverity.CRITICAL -> "#F06464"
+    }
+}
+
 @Composable
 fun PulseMapView(
     events: List<PulseEvent>,
@@ -133,16 +142,9 @@ private fun List<PulseEvent>.toFeatureCollection(): FeatureCollection {
             Point.fromLngLat(event.longitude, event.latitude),
             JsonObject().apply {
                 addProperty(EVENT_ID_PROPERTY, event.sourceEventId)
-                addProperty(EVENT_COLOR_PROPERTY, event.severity.mapColor())
+                addProperty(EVENT_COLOR_PROPERTY, MapEventStyle.severityColor(event.severity))
             }
         )
     }
     return FeatureCollection.fromFeatures(features)
-}
-
-private fun EventSeverity.mapColor(): String = when (this) {
-    EventSeverity.LOW -> "#58C6A9"
-    EventSeverity.MEDIUM -> "#E6B85C"
-    EventSeverity.HIGH -> "#F28A5C"
-    EventSeverity.CRITICAL -> "#F06464"
 }

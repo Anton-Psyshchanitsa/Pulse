@@ -12,6 +12,16 @@
     <string name="map_live_label">PULSE EVENT MAP</string>
     <string name="map_canvas_description">Interactive world map with event markers. Open Timeline to browse events.</string>
     <string name="map_attribution">© OpenStreetMap contributors</string>
+    <string name="map_legend_show">Legend</string>
+    <string name="map_legend_hide">Hide legend</string>
+    <string name="map_legend_title">Marker severity</string>
+    <string name="map_layers_show">Layers</string>
+    <string name="map_layers_hide">Hide layers</string>
+    <string name="map_layer_hazards">Hazards</string>
+    <string name="map_layer_conflicts">Conflicts</string>
+    <string name="map_layer_humanitarian">Humanitarian</string>
+    <string name="map_layer_other">Other events</string>
+    <string name="map_no_events_in_layers">No events in enabled map layers</string>
     <string name="no_events_match">No events match these filters</string>
     <string name="filter_all">All</string>
     <string name="filter_hazards">Hazards</string>
