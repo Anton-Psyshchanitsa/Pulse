@@ -247,7 +247,7 @@ public class DataIngestionService {
         event.setTitle(truncate(firstNonBlank(props.getName(), props.getDescription(), "GDACS event"), 500));
         event.setDescription(firstNonBlank(props.getHtmldescription(), props.getDescription()));
         event.setLocation(geoFactory.point(coords.get(0), coords.get(1)));
-        event.setCountry(props.getCountry());
+        event.setCountry(truncate(props.getCountry(), 100));
         event.setTimestamp(timestamp);
         event.setSeverity(gdacsSeverity(props.getAlertlevel()));
         if (props.getUrl() != null) {
