@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +58,7 @@ fun MapExplorerScreen(
     onEventSelected: (PulseEvent) -> Unit
 ) {
     var searchVisible by remember { mutableStateOf(false) }
+    val uriHandler = LocalUriHandler.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -128,6 +131,16 @@ fun MapExplorerScreen(
                 onEventSelected = onEventSelected,
                 modifier = Modifier.fillMaxSize()
             )
+            TextButton(
+                onClick = {
+                    uriHandler.openUri("https://www.openstreetmap.org/copyright")
+                },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp)
+            ) {
+                Text(stringResource(R.string.map_attribution))
+            }
             Surface(
                 modifier = Modifier
                     .align(Alignment.TopStart)

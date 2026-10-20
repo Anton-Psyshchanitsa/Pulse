@@ -11,6 +11,7 @@
     <string name="live_data_notice">События поступают от сервера Pulse</string>
     <string name="map_live_label">КАРТА СОБЫТИЙ PULSE</string>
     <string name="map_canvas_description">Интерактивная карта мира с маркерами событий. Список событий доступен на вкладке «Хронология».</string>
+    <string name="map_attribution">© OpenStreetMap contributors</string>
     <string name="no_events_match">Нет событий по выбранным фильтрам</string>
     <string name="filter_all">Все</string>
     <string name="filter_hazards">Опасности</string>

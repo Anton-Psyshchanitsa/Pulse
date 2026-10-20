@@ -5,10 +5,12 @@ import androidx.room.Room
 import com.pulse.mobile.data.NetworkEventRepository
 import com.pulse.mobile.data.RoomEventLocalStore
 import com.pulse.mobile.data.local.PulseDatabase
+import com.pulse.mobile.data.map.MapTileNetwork
 import com.pulse.mobile.data.remote.PulseNetwork
 import com.pulse.mobile.data.settings.DataStoreSettingsRepository
 import com.pulse.mobile.domain.repository.EventRepository
 import com.pulse.mobile.domain.repository.SettingsRepository
+import org.maplibre.android.MapLibre
 
 class PulseApplication : Application() {
     lateinit var eventRepository: EventRepository
@@ -18,6 +20,8 @@ class PulseApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        MapLibre.getInstance(applicationContext)
+        MapTileNetwork.configure(applicationContext)
         settingsRepository = DataStoreSettingsRepository(applicationContext)
         val database = Room.databaseBuilder(
             applicationContext,

@@ -24,6 +24,7 @@ import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.PropertyFactory.circleColor
 import org.maplibre.android.style.layers.PropertyFactory.circleRadius
@@ -35,7 +36,6 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 
-private const val MAP_STYLE_URL = "https://demotiles.maplibre.org/style.json"
 private const val EVENT_SOURCE_ID = "pulse-events"
 private const val EVENT_LAYER_ID = "pulse-event-points"
 private const val EVENT_ID_PROPERTY = "pulse_event_id"
@@ -91,7 +91,7 @@ fun PulseMapView(
             mapView.apply {
                 getMapAsync { map ->
                     mapLibreMap = map
-                    map.setStyle(MAP_STYLE_URL) { style ->
+                    map.setStyle(Style.Builder().fromJson(OpenStreetMapStyle.JSON)) { style ->
                         style.addSource(GeoJsonSource(EVENT_SOURCE_ID, latestFeatureCollection))
                         style.addLayer(
                             CircleLayer(EVENT_LAYER_ID, EVENT_SOURCE_ID).withProperties(
