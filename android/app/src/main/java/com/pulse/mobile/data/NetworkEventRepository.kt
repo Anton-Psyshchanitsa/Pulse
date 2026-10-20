@@ -1,5 +1,6 @@
 package com.pulse.mobile.data
 
+import android.util.Log
 import com.pulse.mobile.data.remote.EventApi
 import com.pulse.mobile.domain.repository.EventRepository
 import com.pulse.mobile.domain.repository.EventFeedSnapshot
@@ -27,12 +28,14 @@ class NetworkEventRepository(
             EventRefreshResult.Success
         } catch (cancellation: CancellationException) {
             throw cancellation
-        } catch (_: Exception) {
+        } catch (exception: Exception) {
+            Log.e(TAG, "Failed to refresh events from backend", exception)
             EventRefreshResult.Failure
         }
     }
 
     private companion object {
+        const val TAG = "NetworkEventRepository"
         const val CACHE_HOURS = 168
     }
 }
