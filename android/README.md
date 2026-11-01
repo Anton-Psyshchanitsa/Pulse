@@ -14,6 +14,8 @@ Tap an individual map marker or timeline card to open event details.
 
 Event notifications are generated after a successful refresh when newly received events meet the selected severity. Android notification permission and the in-app setting are both required. This is refresh-based local alerting, not remote push delivery while the app is inactive.
 
+The map home screen uses the first native ORBIT-style layout: live counts and the compact event feed are derived only from the current Pulse event list, and selecting a feed item opens its event details. The map is still the existing MapLibre map; the interactive 3D globe is a later implementation stage.
+
 ## Map tiles
 
 The current online map uses raster tiles from the OpenStreetMap Foundation tile service. The map displays OpenStreetMap attribution and links to its copyright and licence information. Pulse sends a stable application User-Agent and uses HTTP response caching; it does not prefetch tiles or provide offline-region downloads.

@@ -11,6 +11,12 @@
     <string name="live_data_notice">Events supplied by the Pulse backend</string>
     <string name="map_live_label">PULSE EVENT MAP</string>
     <string name="map_canvas_description">Interactive world map with event markers. Open Timeline to browse events.</string>
+    <string name="orbit_brand">ORBIT</string>
+    <string name="orbit_subtitle">WORLD EVENTS · PULSE</string>
+    <string name="orbit_stat_total">EVENTS</string>
+    <string name="orbit_stat_day">LAST 24 H</string>
+    <string name="orbit_stat_critical">CRITICAL</string>
+    <string name="orbit_feed_title">LATEST SIGNALS</string>
     <string name="map_attribution">© OpenStreetMap contributors</string>
     <string name="map_legend_show">Legend</string>
     <string name="map_legend_hide">Hide legend</string>
