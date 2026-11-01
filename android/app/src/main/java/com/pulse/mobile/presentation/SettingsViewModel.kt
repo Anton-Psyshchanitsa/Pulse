@@ -47,6 +47,14 @@ class SettingsViewModel(
         updateSettings { settingsRepository.setLanguage(language) }
     }
 
+    fun setNotificationsEnabled(enabled: Boolean) {
+        updateSettings { settingsRepository.setNotificationsEnabled(enabled) }
+    }
+
+    fun setCriticalAlertsOnly(enabled: Boolean) {
+        updateSettings { settingsRepository.setCriticalAlertsOnly(enabled) }
+    }
+
     private fun updateSettings(update: suspend () -> Unit) {
         viewModelScope.launch {
             try {

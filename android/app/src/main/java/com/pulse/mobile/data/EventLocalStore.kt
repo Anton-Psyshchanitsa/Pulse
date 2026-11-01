@@ -8,9 +8,11 @@ import com.pulse.mobile.domain.repository.EventFeedSnapshot
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 
 interface EventLocalStore {
     fun observeSnapshot(): Flow<EventFeedSnapshot>
+    suspend fun currentSnapshot(): EventFeedSnapshot = observeSnapshot().first()
     suspend fun replaceCache(events: List<PulseEvent>, refreshedAt: Instant)
 }
 
@@ -32,4 +34,5 @@ class RoomEventLocalStore(private val eventDao: EventDao) : EventLocalStore {
             metadata = EventCacheMetadata(refreshedAt = refreshedAt.toEpochMilli())
         )
     }
+
 }

@@ -40,7 +40,7 @@
     <string name="feed_last_updated">Updated %1$s</string>
     <string name="feed_refresh">Refresh</string>
     <string name="settings_title">Settings</string>
-    <string name="settings_preview_notice">Theme and language are saved on this device. Notifications are not connected yet.</string>
+    <string name="settings_preview_notice">Alerts are sent for newly received events after a successful feed refresh. Android notification permission is required.</string>
     <string name="settings_save_failed">Could not save settings. Please try again.</string>
     <string name="theme_title">Appearance</string>
     <string name="theme_system">System default</string>
@@ -50,10 +50,12 @@
     <string name="language_system">System default</string>
     <string name="language_russian">Russian</string>
     <string name="language_english">English</string>
-    <string name="notifications_title">Push notifications</string>
-    <string name="notifications_description">Receive alerts about important events.</string>
+    <string name="notifications_title">Event notifications</string>
+    <string name="notifications_description">Notify when new events arrive after a successful refresh.</string>
     <string name="critical_alerts_title">Critical events only</string>
-    <string name="critical_alerts_description">Limit notifications to critical severity.</string>
+    <string name="critical_alerts_description">Also include high-severity events when turned off.</string>
+    <string name="notifications_channel_name">Pulse event alerts</string>
+    <string name="notifications_channel_description">Alerts about new events from the Pulse feed.</string>
     <string name="about_title">About Pulse</string>
     <string name="about_description">A global event monitor bringing trusted public sources together. Event information may be incomplete or delayed; verify critical updates with the original source.</string>
     <string name="detail_location">Location</string>
@@ -81,5 +83,9 @@
     <plurals name="events_count">
         <item quantity="one">%1$d event</item>
         <item quantity="other">%1$d events</item>
+    </plurals>
+    <plurals name="notification_new_events">
+        <item quantity="one">New event</item>
+        <item quantity="other">New events: %1$d</item>
     </plurals>
 </resources>

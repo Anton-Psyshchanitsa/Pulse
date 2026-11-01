@@ -40,7 +40,7 @@
     <string name="feed_last_updated">Обновлено %1$s</string>
     <string name="feed_refresh">Обновить</string>
     <string name="settings_title">Настройки</string>
-    <string name="settings_preview_notice">Тема и язык сохраняются на устройстве. Уведомления пока не подключены.</string>
+    <string name="settings_preview_notice">Оповещения приходят о новых событиях после успешного обновления ленты. Требуется разрешение Android на уведомления.</string>
     <string name="settings_save_failed">Не удалось сохранить настройки. Попробуйте ещё раз.</string>
     <string name="theme_title">Оформление</string>
     <string name="theme_system">Как в системе</string>
@@ -50,10 +50,12 @@
     <string name="language_system">Как в системе</string>
     <string name="language_russian">Русский</string>
     <string name="language_english">Английский</string>
-    <string name="notifications_title">Push-уведомления</string>
-    <string name="notifications_description">Получать уведомления о важных событиях.</string>
+    <string name="notifications_title">Уведомления о событиях</string>
+    <string name="notifications_description">Оповещать о новых событиях после успешного обновления.</string>
     <string name="critical_alerts_title">Только критические события</string>
-    <string name="critical_alerts_description">Ограничить уведомления критическими событиями.</string>
+    <string name="critical_alerts_description">Если выключить, будут включены и события высокой важности.</string>
+    <string name="notifications_channel_name">Оповещения Pulse</string>
+    <string name="notifications_channel_description">Оповещения о новых событиях из ленты Pulse.</string>
     <string name="about_title">О Pulse</string>
     <string name="about_description">Мониторинг мировых событий на основе открытых источников. Данные могут быть неполными или поступать с задержкой; проверяйте критически важные сведения по первоисточнику.</string>
     <string name="detail_location">Место</string>
@@ -83,5 +85,11 @@
         <item quantity="few">%1$d события</item>
         <item quantity="many">%1$d событий</item>
         <item quantity="other">%1$d события</item>
+    </plurals>
+    <plurals name="notification_new_events">
+        <item quantity="one">Новое событие</item>
+        <item quantity="few">Новых событий: %1$d</item>
+        <item quantity="many">Новых событий: %1$d</item>
+        <item quantity="other">Новых событий: %1$d</item>
     </plurals>
 </resources>

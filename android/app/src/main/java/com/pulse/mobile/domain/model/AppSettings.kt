@@ -14,5 +14,7 @@ enum class AppLanguage {
 
 data class AppSettings(
     val theme: ThemePreference = ThemePreference.SYSTEM,
-    val language: AppLanguage = AppLanguage.SYSTEM
+    val language: AppLanguage = AppLanguage.SYSTEM,
+    val notificationsEnabled: Boolean = false,
+    val criticalAlertsOnly: Boolean = true
 )

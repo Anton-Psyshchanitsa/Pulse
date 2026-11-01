@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.pulse.mobile.domain.model.AppLanguage
@@ -28,7 +29,9 @@ class DataStoreSettingsRepository internal constructor(
                 theme = preferences[THEME_KEY]?.let(ThemePreference::valueOf)
                     ?: ThemePreference.SYSTEM,
                 language = preferences[LANGUAGE_KEY]?.let(AppLanguage::valueOf)
-                    ?: AppLanguage.SYSTEM
+                    ?: AppLanguage.SYSTEM,
+                notificationsEnabled = preferences[NOTIFICATIONS_ENABLED_KEY] ?: false,
+                criticalAlertsOnly = preferences[CRITICAL_ALERTS_ONLY_KEY] ?: true
             )
         }
 
@@ -44,8 +47,18 @@ class DataStoreSettingsRepository internal constructor(
         }
     }
 
+    override suspend fun setNotificationsEnabled(enabled: Boolean) {
+        dataStore.edit { it[NOTIFICATIONS_ENABLED_KEY] = enabled }
+    }
+
+    override suspend fun setCriticalAlertsOnly(enabled: Boolean) {
+        dataStore.edit { it[CRITICAL_ALERTS_ONLY_KEY] = enabled }
+    }
+
     private companion object {
         val THEME_KEY = stringPreferencesKey("theme")
         val LANGUAGE_KEY = stringPreferencesKey("language")
+        val NOTIFICATIONS_ENABLED_KEY = booleanPreferencesKey("notifications_enabled")
+        val CRITICAL_ALERTS_ONLY_KEY = booleanPreferencesKey("critical_alerts_only")
     }
 }

@@ -168,7 +168,9 @@ fun PulseApp(
                                 SettingsScreen(
                                     state = settingsState,
                                     onThemeSelected = settingsViewModel::setTheme,
-                                    onLanguageSelected = settingsViewModel::setLanguage
+                                    onLanguageSelected = settingsViewModel::setLanguage,
+                                    onNotificationsChanged = settingsViewModel::setNotificationsEnabled,
+                                    onCriticalAlertsOnlyChanged = settingsViewModel::setCriticalAlertsOnly
                                 )
                             }
                         }

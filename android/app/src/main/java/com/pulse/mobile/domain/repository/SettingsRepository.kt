@@ -9,4 +9,6 @@ interface SettingsRepository {
     fun observeSettings(): Flow<AppSettings>
     suspend fun setTheme(theme: ThemePreference)
     suspend fun setLanguage(language: AppLanguage)
+    suspend fun setNotificationsEnabled(enabled: Boolean)
+    suspend fun setCriticalAlertsOnly(enabled: Boolean)
 }
