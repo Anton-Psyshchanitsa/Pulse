@@ -47,7 +47,11 @@ class NetworkEventRepositoryTest {
     fun networkFailurePreservesCachedEventsAndReportsFailure() = runBlocking {
         val cached = event.copy(id = 8)
         val store = FakeEventStore(EventFeedSnapshot(listOf(cached), refreshedAt))
-        val repository = NetworkEventRepository(FakeEventApi(fail = true), store) { refreshedAt }
+        val repository = NetworkEventRepository(
+            FakeEventApi(fail = true),
+            store,
+            onRefreshError = {}
+        ) { refreshedAt }
 
         assertEquals(EventRefreshResult.Failure, repository.refresh())
         assertEquals(EventFeedSnapshot(listOf(cached), refreshedAt), store.snapshot.value)
@@ -69,9 +73,11 @@ class NetworkEventRepositoryTest {
         val cached = event.copy(id = 8)
         val store = FakeEventStore(EventFeedSnapshot(listOf(cached), refreshedAt))
         val malformed = event.toDto().copy(latitude = 100.0)
-        val repository = NetworkEventRepository(FakeEventApi(response = listOf(malformed)), store) {
-            refreshedAt.plusSeconds(30)
-        }
+        val repository = NetworkEventRepository(
+            FakeEventApi(response = listOf(malformed)),
+            store,
+            onRefreshError = {}
+        ) { refreshedAt.plusSeconds(30) }
 
         assertEquals(EventRefreshResult.Failure, repository.refresh())
         assertEquals(EventFeedSnapshot(listOf(cached), refreshedAt), store.snapshot.value)

@@ -10,6 +10,8 @@ The app uses the backend Java 21 API contract independently from Android's Gradl
 
 The map provides independently enabled event layers for hazards, conflicts, humanitarian events, and other event types. Layer selection affects map markers only; timeline data and the shared category filters are unchanged.
 
+Nearby map markers are clustered at low zoom levels. Tap a cluster to zoom in; tap an individual marker or timeline card to open event details.
+
 ## Map tiles
 
 The current online map uses raster tiles from the OpenStreetMap Foundation tile service. The map displays OpenStreetMap attribution and links to its copyright and licence information. Pulse sends a stable application User-Agent and uses HTTP response caching; it does not prefetch tiles or provide offline-region downloads.

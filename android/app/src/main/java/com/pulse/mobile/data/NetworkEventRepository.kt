@@ -14,6 +14,9 @@ import kotlinx.coroutines.sync.withLock
 class NetworkEventRepository(
     private val eventApi: EventApi,
     private val localStore: EventLocalStore,
+    private val onRefreshError: (Exception) -> Unit = {
+        Log.e(TAG, "Failed to refresh events from backend", it)
+    },
     private val now: () -> Instant = Instant::now
 ) : EventRepository {
     private val refreshMutex = Mutex()
@@ -29,7 +32,7 @@ class NetworkEventRepository(
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (exception: Exception) {
-            Log.e(TAG, "Failed to refresh events from backend", exception)
+            onRefreshError(exception)
             EventRefreshResult.Failure
         }
     }

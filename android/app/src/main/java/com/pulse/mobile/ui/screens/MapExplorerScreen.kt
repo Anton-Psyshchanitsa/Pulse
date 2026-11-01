@@ -33,7 +33,6 @@ import com.pulse.mobile.R
 import com.pulse.mobile.domain.model.EventCategory
 import com.pulse.mobile.domain.model.PulseEvent
 import com.pulse.mobile.domain.model.TimeRange
-import com.pulse.mobile.ui.components.EventCard
 import com.pulse.mobile.ui.components.EventFilterControls
 import com.pulse.mobile.ui.components.PulseHeader
 import com.pulse.mobile.ui.map.MapEventLayer
@@ -167,16 +166,6 @@ fun MapExplorerScreen(
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
-            }
-            mapEvents.firstOrNull()?.let { event ->
-                EventCard(
-                    event = event,
-                    onClick = { onEventSelected(event) },
-                    compact = true,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(12.dp)
-                )
             }
             if (mapEvents.isEmpty()) {
                 Surface(
