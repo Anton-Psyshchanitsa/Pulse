@@ -3,6 +3,7 @@ package com.pulse.mobile.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -106,7 +107,7 @@ fun MapExplorerScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
@@ -116,11 +117,13 @@ fun MapExplorerScreen(
                 onEventSelected = onEventSelected,
                 modifier = Modifier.fillMaxSize()
             )
-            MapSeverityLegend(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 8.dp, top = 52.dp)
-            )
+            if (maxHeight >= 160.dp) {
+                MapSeverityLegend(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(start = 8.dp, top = 52.dp)
+                )
+            }
             TextButton(
                 onClick = {
                     uriHandler.openUri("https://www.openstreetmap.org/copyright")

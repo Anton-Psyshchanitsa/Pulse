@@ -85,7 +85,7 @@
         <item quantity="other">%1$d events</item>
     </plurals>
     <plurals name="notification_new_events">
-        <item quantity="one">New event</item>
+        <item quantity="one">%1$d new event</item>
         <item quantity="other">New events: %1$d</item>
     </plurals>
 </resources>
