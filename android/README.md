@@ -4,7 +4,19 @@ The Android app reads events from the Spring backend at `/api/events` and stores
 
 Configure the backend root URL with the `PULSE_API_BASE_URL` Gradle property or environment variable. The default is `http://10.0.2.2:8080/`, which reaches the development computer from the standard Android emulator only. For example, build for that emulator with `.\gradlew :app:assembleDebug -PPULSE_API_BASE_URL=http://10.0.2.2:8080/`.
 
-On a physical device, `10.0.2.2` does not refer to the development computer. Set `PULSE_API_BASE_URL` to the computer's LAN address (for example, `http://192.168.1.20:8080/`), and ensure the device and computer can communicate over the network and the firewall allows the backend port. An HTTPS URL can be supplied for deployed environments. Do not put credentials in this URL or check local secrets into the repository.
+On a physical device, `10.0.2.2` does not refer to the development computer. Connect both devices to the same Wi-Fi, find the computer's Wi-Fi IPv4 address with `ipconfig`, and install a build configured with that address, for example:
+
+```powershell
+.\gradlew.bat :app:installDebug -PPULSE_API_BASE_URL=http://192.168.1.20:8080/
+```
+
+Replace `192.168.1.20` with the computer's current Wi-Fi IPv4 address. If Windows Firewall blocks the backend, add an inbound TCP 8080 rule restricted to the local subnet (run PowerShell as Administrator):
+
+```powershell
+New-NetFirewallRule -DisplayName "Pulse backend TCP 8080" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8080 -RemoteAddress LocalSubnet -Profile Public
+```
+
+An HTTPS URL can be supplied for deployed environments. Do not put credentials in this URL or check local secrets into the repository.
 
 The app uses the backend Java 21 API contract independently from Android's Gradle JDK selection. Changing the backend runtime or Android Gradle JDK is not required to configure this endpoint.
 
@@ -14,10 +26,10 @@ Tap an individual map marker or timeline card to open event details.
 
 Event notifications are generated after a successful refresh when newly received events meet the selected severity. Android notification permission and the in-app setting are both required. This is refresh-based local alerting, not remote push delivery while the app is inactive.
 
-The map home screen uses the first native ORBIT-style layout: live counts and the compact event feed are derived only from the current Pulse event list, and selecting a feed item opens its event details. The map is still the existing MapLibre map; the interactive 3D globe is a later implementation stage.
+## ORBIT map imagery
 
-## Map tiles
+The ORBIT globe uses bundled textures and Three.js assets rather than downloading map tiles. Its visual interface works offline; refreshing the event feed still requires access to the configured Pulse backend, while the app can display events already saved in Room.
 
-The current online map uses raster tiles from the OpenStreetMap Foundation tile service. The map displays OpenStreetMap attribution and links to its copyright and licence information. Pulse sends a stable application User-Agent and uses HTTP response caching; it does not prefetch tiles or provide offline-region downloads.
+## ORBIT WebView
 
-OpenStreetMap data is open, but `tile.openstreetmap.org` is a community-funded, best-effort service without an SLA. Its usage policy permits normal interactive viewing subject to the policy, but access may be blocked if usage harms the service. This is suitable for development and low-volume evaluation, not a guaranteed production tile service. Review https://operations.osmfoundation.org/policies/tiles/ and https://www.openstreetmap.org/copyright before distribution. Plan to move to a provider with an explicit application plan if production traffic requires guaranteed availability or predictable capacity.
+The ORBIT page and its Three.js modules and textures are bundled under `app/src/main/assets/orbit/`; the page loads through AndroidX `WebViewAssetLoader` and does not require a CDN. The WebView receives the filtered event snapshot from the app's Room/API-backed feed through a narrow JavaScript bridge. It does not fetch events itself. Selecting “Подробнее” opens the existing native event-details sheet. The interface and globe render offline; event freshness depends on the latest data available to the app.

@@ -69,6 +69,14 @@ fun PulseApp(
     ) {
         viewModel.filteredEvents(uiState)
     }
+    val orbitSource = when {
+        uiState.error -> if (uiState.events.isNotEmpty()) "cache" else "error"
+        uiState.isRefreshing -> if (uiState.events.isNotEmpty()) "cache" else "loading"
+        uiState.isStale -> "cache"
+        uiState.hasLoaded -> "live"
+        uiState.events.isNotEmpty() -> "cache"
+        else -> "loading"
+    }
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -143,13 +151,13 @@ fun PulseApp(
                             composable(PulseDestination.MAP.route) {
                                 MapExplorerScreen(
                                     events = visibleEvents,
-                                    category = uiState.category,
-                                    timeRange = uiState.timeRange,
-                                    query = uiState.query,
-                                    onCategorySelected = viewModel::selectCategory,
-                                    onTimeRangeSelected = viewModel::selectTimeRange,
-                                    onQueryChanged = viewModel::updateQuery,
-                                    onEventSelected = viewModel::selectEvent
+                                    source = orbitSource,
+                                    onEventOpen = { eventId ->
+                                        uiState.events.firstOrNull { it.id == eventId }?.let {
+                                            viewModel.selectEvent(it)
+                                        }
+                                    },
+                                    onSelectionCleared = { viewModel.selectEvent(null) }
                                 )
                             }
                             composable(PulseDestination.TIMELINE.route) {

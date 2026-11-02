@@ -11,12 +11,6 @@
     <string name="live_data_notice">События поступают от сервера Pulse</string>
     <string name="map_live_label">КАРТА СОБЫТИЙ PULSE</string>
     <string name="map_canvas_description">Интерактивная карта мира с маркерами событий. Список событий доступен на вкладке «Хронология».</string>
-    <string name="orbit_brand">ORBIT</string>
-    <string name="orbit_subtitle">СОБЫТИЯ МИРА · PULSE</string>
-    <string name="orbit_stat_total">СОБЫТИЙ</string>
-    <string name="orbit_stat_day">ЗА 24 Ч</string>
-    <string name="orbit_stat_critical">КРИТИЧНЫЕ</string>
-    <string name="orbit_feed_title">ПОСЛЕДНИЕ СИГНАЛЫ</string>
     <string name="map_attribution">© OpenStreetMap contributors</string>
     <string name="map_legend_show">Обозначения</string>
     <string name="map_legend_hide">Скрыть обозначения</string>
@@ -45,6 +39,8 @@
     <string name="feed_updated">Лента событий обновлена с сервера.</string>
     <string name="feed_last_updated">Обновлено %1$s</string>
     <string name="feed_refresh">Обновить</string>
+    <string name="orbit_page_load_failed">Не удалось загрузить офлайн-глобус. Перезапустите приложение и попробуйте снова.</string>
+    <string name="orbit_events_load_failed">Не удалось отобразить события Pulse на глобусе. Откройте хронологию и обновите данные.</string>
     <string name="settings_title">Настройки</string>
     <string name="settings_preview_notice">Оповещения приходят о новых событиях после успешного обновления ленты. Требуется разрешение Android на уведомления.</string>
     <string name="settings_save_failed">Не удалось сохранить настройки. Попробуйте ещё раз.</string>

@@ -11,12 +11,6 @@
     <string name="live_data_notice">Events supplied by the Pulse backend</string>
     <string name="map_live_label">PULSE EVENT MAP</string>
     <string name="map_canvas_description">Interactive world map with event markers. Open Timeline to browse events.</string>
-    <string name="orbit_brand">ORBIT</string>
-    <string name="orbit_subtitle">WORLD EVENTS · PULSE</string>
-    <string name="orbit_stat_total">EVENTS</string>
-    <string name="orbit_stat_day">LAST 24 H</string>
-    <string name="orbit_stat_critical">CRITICAL</string>
-    <string name="orbit_feed_title">LATEST SIGNALS</string>
     <string name="map_attribution">© OpenStreetMap contributors</string>
     <string name="map_legend_show">Legend</string>
     <string name="map_legend_hide">Hide legend</string>
@@ -45,6 +39,8 @@
     <string name="feed_updated">Event feed refreshed from backend.</string>
     <string name="feed_last_updated">Updated %1$s</string>
     <string name="feed_refresh">Refresh</string>
+    <string name="orbit_page_load_failed">Could not load the offline globe. Restart the app and try again.</string>
+    <string name="orbit_events_load_failed">Could not display Pulse events on the globe. Return to the timeline and refresh.</string>
     <string name="settings_title">Settings</string>
     <string name="settings_preview_notice">Alerts are sent for newly received events after a successful feed refresh. Android notification permission is required.</string>
     <string name="settings_save_failed">Could not save settings. Please try again.</string>

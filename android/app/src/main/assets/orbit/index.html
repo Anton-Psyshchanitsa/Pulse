@@ -1,0 +1,1479 @@
+```
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>ORBIT — Мировые события · OSIRIS Orbital View</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;width:100%;height:100%;background:#000;color:#f4ead6;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  canvas#scene{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none;cursor:grab;z-index:1}
+  canvas#scene:active{cursor:grabbing}
+  :root{
+    --gold:#ffcf2a;
+    --amber:#ffb52a;
+    --red:#ff3b1f;
+    --rose:#ff5e8a;
+    --cyan:#5ec8ff;
+    --glass:rgba(8,10,24,.62);
+    --glass-strong:rgba(10,12,28,.82);
+    --line:rgba(255,217,160,.18);
+    --line-bright:rgba(255,217,160,.42);
+  }
+  #ui{
+    position:fixed;inset:0;z-index:10;pointer-events:none;
+    padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+    display:flex;flex-direction:column;gap:9px;
+  }
+  #ui > *{pointer-events:auto}
+  .embed #ui{display:none}
+  .glass{
+    background:var(--glass);
+    backdrop-filter:blur(18px) saturate(1.35);
+    -webkit-backdrop-filter:blur(18px) saturate(1.35);
+    border:1px solid var(--line);
+    border-radius:18px;
+    box-shadow:0 12px 42px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.07);
+  }
+
+  /* Top Bar */
+  #top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;pointer-events:none}
+  #top > *{pointer-events:auto}
+  .brand{display:flex;align-items:center;gap:10px;padding:7px 14px 7px 9px}
+  .brand .logo{
+    width:34px;height:34px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fff6c2,#ffb52a 42%,#1e488f 78%,#050b1a 100%);
+    box-shadow:0 0 24px rgba(255,181,42,.55),0 0 12px rgba(94,200,255,.4);
+    position:relative;flex-shrink:0;
+  }
+  .brand .logo::after{
+    content:"";position:absolute;inset:-5px;border-radius:50%;
+    border:1.2px solid rgba(255,217,160,.42);
+    transform:rotate(-22deg) scaleY(.36);
+  }
+  .brand h1{margin:0;font-size:14px;letter-spacing:.3em;font-weight:800;color:#fff3b0;line-height:1.1}
+  .brand p{margin:2px 0 0;font-size:10.5px;color:rgba(244,234,214,.65);letter-spacing:.05em}
+
+  .top-Right{display:flex;align-items:center;gap:7px}
+  .pill-btn{
+    all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+    padding:7px 12px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+    color:#ffd9a0;border-radius:999px;transition:.2s;user-select:none;
+  }
+  .pill-btn:hover{border-color:var(--line-bright);background:rgba(255,255,255,.08)}
+  .pill-btn.active{background:linear-gradient(90deg,rgba(255,207,42,.22),rgba(94,200,255,.18));border-color:var(--gold);color:#fff3b0}
+  #status{display:flex;align-items:center;gap:7px;padding:7px 12px;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#ffd9a0;border-radius:999px}
+  #status i{width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold);animation:blink 1.8s infinite}
+  @keyframes blink{50%{opacity:.3}}
+
+  /* HUD Row: Stats + Search */
+  #hudRow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}
+  #hudRow > *{pointer-events:auto}
+  #stats{display:grid;grid-template-columns:repeat(3,minmax(86px,1fr));gap:7px;width:100%;max-width:390px}
+  .stat{padding:8px 11px;border-radius:15px}
+  .stat b{
+    display:block;font-size:20px;line-height:1.05;font-weight:750;
+    background:linear-gradient(180deg,#fff6c2,#ffb52a);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    font-variant-numeric:tabular-nums;
+  }
+  .stat span{font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:rgba(244,234,214,.62)}
+
+  #searchWrap{position:relative;flex:1 1 220px;max-width:340px}
+  #searchInput{
+    width:100%;padding:9px 32px 9px 34px;border-radius:999px;
+    border:1px solid var(--line);background:var(--glass);
+    color:#fff3b0;font-size:12px;outline:none;
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    transition:border-color .2s,box-shadow .2s;
+  }
+  #searchInput::placeholder{color:rgba(244,234,214,.45)}
+  #searchInput:focus{border-color:var(--gold);box-shadow:0 0 18px rgba(255,207,42,.2)}
+  .search-ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:12px;color:rgba(255,217,160,.6);pointer-events:none}
+  #searchClear{
+    all:unset;cursor:pointer;position:absolute;right:10px;top:50%;transform:translateY(-50%);
+    width:18px;height:18px;border-radius:50%;text-align:center;line-height:18px;
+    font-size:13px;color:rgba(244,234,214,.6);display:none;
+  }
+  #searchResults{
+    position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:30;
+    max-height:210px;overflow-y:auto;padding:6px;display:none;
+    background:var(--glass-strong);
+  }
+  #searchResults.show{display:block}
+  .sr-item{
+    all:unset;box-sizing:border-box;cursor:pointer;width:100%;
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:7px 10px;border-radius:10px;font-size:12px;color:#f4ead6;
+  }
+  .sr-item:hover{background:rgba(255,255,255,.09)}
+  .sr-item i{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);flex-shrink:0}
+  .sr-item b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+  .sr-item small{font-size:10px;color:rgba(244,234,214,.5)}
+
+  /* Filter Chips */
+  #chips{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:2px 0;max-width:100%}
+  #chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:0 0 auto;display:flex;align-items:center;gap:6px;
+    padding:6px 11px;border-radius:999px;font-size:11.5px;color:#f4ead6;
+    cursor:pointer;user-select:none;border:1px solid var(--line);
+    background:var(--glass);backdrop-filter:blur(12px);transition:.2s;
+  }
+  .chip i{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+  .chip em{font-style:normal;font-size:10.5px;color:rgba(244,234,214,.55);font-variant-numeric:tabular-nums}
+  .chip.off{opacity:.35;filter:grayscale(.75)}
+  .chip:hover{border-color:var(--line-bright)}
+
+  /* Bottom Dock: Card & Feed */
+  #dock{margin-top:auto;display:flex;flex-direction:column;gap:9px;max-width:780px;width:100%}
+  #card{padding:14px 16px;display:none;position:relative;animation:rise .32s cubic-bezier(.2,.8,.2,1);background:var(--glass-strong)}
+  #card.show{display:block}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  #card .badge{display:inline-flex;align-items:center;gap:7px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--c);font-weight:700}
+  #card .badge i{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c)}
+  #card h2{margin:5px 28px 3px 0;font-size:17px;line-height:1.22;font-weight:650;color:#fff8e7}
+  #card .meta{font-size:11.5px;color:rgba(244,234,214,.65)}
+  #card .sev{display:flex;gap:4px;margin:9px 0 2px;align-items:center;font-size:11px;color:rgba(244,234,214,.65)}
+  #card .sev s{width:24px;height:4px;border-radius:2px;background:rgba(255,255,255,.14);text-decoration:none}
+  #card .sev s.on{background:linear-gradient(90deg,var(--gold),var(--red));box-shadow:0 0 8px rgba(255,120,40,.65)}
+  #card .close{
+    position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;
+    border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;cursor:pointer;font-size:16px;line-height:1;
+  }
+  #card .near{margin-top:8px;display:flex;flex-direction:column;gap:4px;max-height:92px;overflow-y:auto}
+  #card .near button,#card .actions button{all:unset;cursor:pointer}
+  #card .near button{
+    display:flex;gap:8px;align-items:center;font-size:11.5px;padding:5px 8px;
+    border-radius:9px;background:rgba(255,255,255,.045);color:#f4ead6;
+  }
+  #card .near button:hover{background:rgba(255,255,255,.1)}
+  #card .near i{width:7px;height:7px;border-radius:50%;background:var(--c);flex-shrink:0}
+  .nearh{margin-top:9px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:rgba(244,234,214,.5)}
+  #card .actions{display:flex;gap:8px;margin-top:11px}
+  #card .open{
+    display:inline-flex;align-items:center;gap:6px;padding:8px 15px;border-radius:11px;
+    font-size:11.5px;font-weight:700;letter-spacing:.05em;color:#240b00;
+    background:linear-gradient(90deg,#fff3b0,#ffb52a);
+    box-shadow:0 0 20px rgba(255,181,42,.35);
+  }
+  #card .recenter{
+    display:inline-flex;align-items:center;padding:8px 12px;border-radius:11px;
+    font-size:11.5px;color:#ffd9a0;border:1px solid var(--line);background:rgba(255,255,255,.05);
+  }
+
+  #feed{padding:10px 0 10px 12px}
+  .feed-head{display:flex;justify-content:space-between;align-items:center;padding-right:12px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:rgba(244,234,214,.58);margin-bottom:7px}
+  #feedList{display:flex;gap:9px;overflow-x:auto;scrollbar-width:none;padding-right:12px;scroll-snap-type:x proximity}
+  #feedList::-webkit-scrollbar{display:none}
+  .ev{
+    flex:0 0 186px;scroll-snap-align:start;padding:9px 11px;border-radius:13px;
+    background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.075);
+    cursor:pointer;transition:.2s;position:relative;overflow:hidden;
+  }
+  .ev::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c);box-shadow:0 0 12px var(--c)}
+  .ev:hover{background:rgba(255,255,255,.095);transform:translateY(-2px)}
+  .ev b{display:block;font-size:12px;font-weight:600;line-height:1.25;height:30px;overflow:hidden;color:#fff6e0}
+  .ev span{display:block;margin-top:5px;font-size:10.5px;color:rgba(244,234,214,.55)}
+  body.has-sel #feed{display:none}
+
+  /* Selection Target Reticle */
+  #ring{
+    position:fixed;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;
+    border-radius:50%;border:1.5px solid #fff3b0;
+    box-shadow:0 0 18px rgba(255,217,160,.85),inset 0 0 12px rgba(255,217,160,.5);
+    pointer-events:none;z-index:9;opacity:0;transition:opacity .22s;
+  }
+  #ring::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:1px solid rgba(255,217,160,.45);animation:ping 1.6s infinite}
+  @keyframes ping{from{transform:scale(.72);opacity:1}to{transform:scale(1.55);opacity:0}}
+
+  /* OSIRIS Telemetry Watermark */
+  #telemetry{
+    position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:8;
+    writing-mode:vertical-rl;font-size:9.5px;letter-spacing:.28em;text-transform:uppercase;
+    color:rgba(255,217,160,.42);pointer-events:none;font-variant-numeric:tabular-nums;
+  }
+  .embed #telemetry,.embed #ring{display:none}
+
+  @media (min-width:840px){
+    #ui{padding:20px 26px}
+    .ev{flex-basis:215px}
+    #stats{max-width:440px}
+    #card{max-width:460px}
+  }
+  @media (max-height:520px) and (orientation:landscape){
+    #stats{display:none}
+    #ui{gap:6px}
+    #feed{padding:7px 0 7px 10px}
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="scene" aria-label="Интерактивная 3D карта планеты Земля и мировых событий"></canvas>
+
+<div id="ui">
+  <header id="top">
+    <div class="brand glass">
+      <div class="logo"></div>
+      <div>
+        <h1>ORBIT</h1>
+        <p id="subTitle">OSIRIS ORBITAL · МИРОВЫЕ СОБЫТИЯ</p>
+      </div>
+    </div>
+    <div class="top-Right">
+      <button id="modeBtn" class="pill-btn glass active" title="Переключить вид: Горизонт OSIRIS / Полный Глобус">
+        <span id="modeLabel">Горизонт</span>
+      </button>
+      <div id="status" class="glass"><i></i><span id="statusText">загрузка</span></div>
+    </div>
+  </header>
+
+  <div id="hudRow">
+    <section id="stats" aria-label="Статистика событий">
+      <div class="stat glass"><b id="stTotal">0</b><span>событий</span></div>
+      <div class="stat glass"><b id="stDay">0</b><span>за 24 ч</span></div>
+      <div class="stat glass"><b id="stCrit">0</b><span>критичных</span></div>
+    </section>
+
+    <div id="searchWrap">
+      <span class="search-ico">⌕</span>
+      <input id="searchInput" type="search" placeholder="Поиск события или региона…" autocomplete="off" aria-label="Поиск по карте">
+      <button id="searchClear" aria-label="Очистить поиск">×</button>
+      <div id="searchResults" class="glass" role="listbox"></div>
+    </div>
+  </div>
+
+  <nav id="chips" aria-label="Легенда и фильтры типов событий"></nav>
+
+  <div id="dock">
+    <article id="card" class="glass" aria-live="polite"></article>
+    <section id="feed" class="glass" aria-label="Лента главных событий">
+      <div class="feed-head">
+        <span>Актуальная телеметрия</span>
+        <span id="feedMeta"></span>
+      </div>
+      <div id="feedList"></div>
+    </section>
+  </div>
+</div>
+
+<div id="ring"></div>
+<div id="telemetry">ORBITAL ALT 420 KM · INCL 51.6°</div>
+
+<script type="module">
+import * as THREE from 'three'
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
+import { GammaCorrectionShader } from 'three/addons/shaders/GammaCorrectionShader.js'
+import { CopyShader } from 'three/addons/shaders/CopyShader.js'
+
+/* ───────────── 1. CONFIG & HELPERS ───────────── */
+const params = new URLSearchParams(location.search)
+const EMBED = params.get('chrome') === '0'
+if (EMBED) document.documentElement.classList.add('embed')
+const TEX_BASE = './textures/'
+const COARSE = matchMedia('(pointer:coarse)').matches
+const LOW = params.get('q') === 'low' || (navigator.deviceMemory && navigator.deviceMemory <= 2)
+const DPR = () => Math.min(window.devicePixelRatio || 1, LOW ? 1.4 : 2)
+const LAYERS = { NONE: 0, TORUS_SCENE: 1, BLOOM_SCENE: 2, ENTIRE_SCENE: 3 }
+
+const Lerp = (a, b, t = 0.08) => a + (b - a) * t
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
+function hexToVec3(hex) {
+  const n = parseInt(hex.slice(1), 16)
+  return new THREE.Vector3(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255)
+}
+function mulberry32(a) {
+  return () => {
+    a |= 0; a = a + 0x6D2B79F5 | 0
+    let t = Math.imul(a ^ a >>> 15, 1 | a)
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t
+    return ((t ^ t >>> 14) >>> 0) / 4294967296
+  }
+}
+
+const P = {
+  coreColor: '#fff3b0', midColor: '#ffb52a', rimColor: '#3a1402', twinkleColor: '#ff5e8a',
+  cornerBlue: '#ffcf2a', cornerOrange: '#ff3b1f',
+  starCount: LOW ? 3800 : COARSE ? 6000 : 9000,
+  milkyWayStars: LOW ? 5500 : COARSE ? 10000 : 16000,
+  nebulaCube: LOW ? 512 : COARSE ? 768 : 1024,
+  skyRadius: 62, skySpin: 0.01, twinkleAmount: 0.72, twinkleSpeed: 2.4
+}
+
+const TIME = { value: 0 }
+const PX = { value: DPR() }
+const SKYFADE = { value: 0 }
+
+/* ───────────── 2. RENDERER, SCENE, CAMERA & POST-PROCESSING ───────────── */
+const canvas = document.getElementById('scene')
+const renderer = new THREE.WebGL1Renderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+renderer.setPixelRatio(DPR())
+renderer.setSize(innerWidth, innerHeight)
+
+const scene = new THREE.Scene()
+scene.background = new THREE.Color(0x000000)
+scene.fog = new THREE.Fog(0x000000, 0, 22)
+
+const BASE_Z = 14
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 90)
+camera.position.set(0, 0, BASE_Z)
+camera.layers.enable(LAYERS.TORUS_SCENE)
+camera.layers.enable(LAYERS.BLOOM_SCENE)
+camera.layers.enable(LAYERS.ENTIRE_SCENE)
+scene.add(camera)
+
+const FinalPass = {
+  uniforms: {
+    tDiffuse: { value: null },
+    torusTexture: { value: null }, bloomTexture: { value: null },
+    iCornerBlue: { value: hexToVec3(P.cornerBlue) },
+    iCornerOrange: { value: hexToVec3(P.cornerOrange) }
+  },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position, 1.0); }`,
+  fragmentShader: `
+uniform sampler2D tDiffuse; uniform sampler2D bloomTexture; uniform sampler2D torusTexture;
+uniform vec3 iCornerBlue; uniform vec3 iCornerOrange; varying vec2 vUv;
+vec3 warp3d(vec3 pos) {
+  float t = 0.0;
+  float curv = .8, a = 1.9, b = 0.7; pos *= 2.;
+  pos.x += curv * sin(t + a * pos.y) + t * b; pos.y += curv * cos(t + a * pos.x);
+  pos.y += curv * sin(t + a * pos.z) + t * b; pos.z += curv * cos(t + a * pos.y);
+  pos.z += curv * sin(t + a * pos.x) + t * b; pos.x += curv * cos(t + a * pos.z);
+  return 0.5 + 0.5 * cos(pos.xyz + vec3(1, 2, 4));
+}
+void main() {
+  vec2 uv = 2. * vUv - 1.;
+  vec3 w = pow(warp3d(vec3(uv.x, sin(uv.y), uv.y)), vec3(1.5));
+  vec3 col = 1.4 * iCornerBlue * w.x; col *= w.y; col += iCornerOrange * w.z;
+  col *= smoothstep(0.62, 1., abs(uv.y));
+  col *= smoothstep(-.5, 1., -uv.y * uv.x); col *= smoothstep(-.5, 1., -uv.y * uv.x);
+  vec3 atmoBg = vec3(0.015, 0.03, 0.09) * (1.0 - 0.38 * length(uv));
+  vec3 base = texture2D(tDiffuse, vUv).xyz;
+  vec3 bloom = texture2D(bloomTexture, vUv).xyz;
+  vec3 torus = texture2D(torusTexture, vUv).xyz;
+  gl_FragColor = vec4(atmoBg + col * 0.16 + base + bloom * 1.15 + torus, 1.);
+}`
+}
+
+const renderScene = new RenderPass(scene, camera)
+const torusComposer = new EffectComposer(renderer)
+torusComposer.renderToScreen = false
+torusComposer.addPass(renderScene)
+torusComposer.addPass(new ShaderPass(GammaCorrectionShader))
+torusComposer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.2, 0))
+torusComposer.addPass(new ShaderPass(CopyShader))
+
+const bloomComposer = new EffectComposer(renderer)
+bloomComposer.renderToScreen = false
+bloomComposer.addPass(renderScene)
+bloomComposer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.48, 0.55, 0.02))
+bloomComposer.addPass(new ShaderPass(GammaCorrectionShader))
+
+const finalComposer = new EffectComposer(renderer)
+finalComposer.addPass(renderScene)
+const finalPass = new ShaderPass(FinalPass)
+finalPass.uniforms.bloomTexture.value = bloomComposer.renderTarget1.texture
+finalPass.uniforms.torusTexture.value = torusComposer.renderTarget1.texture
+finalComposer.addPass(finalPass)
+
+/* ───────────── 3. DEEP SPACE SKY (NEBULA CUBEMAP + SPECTRAL STARS) ───────────── */
+const SKY_R = P.skyRadius
+const MW_N = new THREE.Vector3(0.44, 0.90, 0).normalize()
+const MW_E1 = new THREE.Vector3(0, 0, -1)
+const MW_E2 = new THREE.Vector3().crossVectors(MW_N, MW_E1).normalize()
+const MW_C = (() => {
+  const a = MW_E1.clone().applyAxisAngle(MW_N, 0.58), b = MW_E1.clone().applyAxisAngle(MW_N, -0.58)
+  return (a.y > b.y ? a : b).normalize()
+})()
+
+const sky = new THREE.Group()
+scene.add(sky)
+
+function bakeNebula(size) {
+  const rt = new THREE.WebGLCubeRenderTarget(size, { generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter })
+  const cam = new THREE.CubeCamera(0.1, 10, rt)
+  const s = new THREE.Scene()
+  s.add(new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthTest: false, depthWrite: false,
+    uniforms: { uN: { value: MW_N }, uC: { value: MW_C } },
+    vertexShader: `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+uniform vec3 uN; uniform vec3 uC; varying vec3 vDir;
+float hash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float noise(vec3 x){
+  vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash(i + vec3(0.,0.,0.)), hash(i + vec3(1.,0.,0.)), f.x),
+                 mix(hash(i + vec3(0.,1.,0.)), hash(i + vec3(1.,1.,0.)), f.x), f.y),
+             mix(mix(hash(i + vec3(0.,0.,1.)), hash(i + vec3(1.,0.,1.)), f.x),
+                 mix(hash(i + vec3(0.,1.,1.)), hash(i + vec3(1.,1.,1.)), f.x), f.y), f.z);
+}
+float fbm(vec3 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; } return s; }
+void main(){
+  vec3 d = normalize(vDir);
+  float lat = dot(d, uN);
+  float band = exp(-(lat / 0.21) * (lat / 0.21));
+  float wide = exp(-(lat / 0.58) * (lat / 0.58));
+  vec3 q = d * 2.6;
+  float n1 = fbm(q);
+  float n2 = fbm(q * 2.1 + n1 * 1.8 + 5.0);
+  float cloud = smoothstep(0.35, 0.75, n2);
+  float lane = smoothstep(0.48, 0.72, fbm(q * 3.3 + vec3(3.0, 1.0, 8.0)));
+  float bulge = pow(max(dot(d, uC), 0.0), 4.0);
+  vec3 warm = vec3(1.0, 0.66, 0.22); vec3 rose = vec3(1.0, 0.36, 0.52); vec3 indigo = vec3(0.08, 0.14, 0.44);
+  vec3 col = indigo * wide * (0.18 + 0.52 * n1);
+  float body = band * (0.11 + 0.52 * cloud + 0.58 * bulge);
+  col += warm * body * (1.0 - 0.82 * lane * band);
+  col += rose * band * cloud * n1 * 0.19;
+  float nb = smoothstep(0.58, 0.82, fbm(d * 1.6 + vec3(11.0, 3.0, 7.0)));
+  col += mix(rose, vec3(0.3, 0.45, 1.0), 0.55) * nb * 0.08 * (0.4 + wide);
+  col *= 0.88;
+  col += (hash(d * 917.0) - 0.5) * (2.0 / 255.0);
+  gl_FragColor = vec4(max(col, 0.0), 1.0);
+}`
+  })))
+  cam.update(renderer, s)
+  return rt
+}
+
+let nebulaRT = null
+try { nebulaRT = bakeNebula(P.nebulaCube) } catch (e) {}
+if (nebulaRT) {
+  const nebula = new THREE.Mesh(
+    new THREE.SphereGeometry(SKY_R + 2, 32, 16),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthTest: false, depthWrite: false,
+      uniforms: { uCube: { value: nebulaRT.texture }, uFade: SKYFADE },
+      vertexShader: `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform samplerCube uCube; uniform float uFade; varying vec3 vDir;
+void main(){ vec3 c = textureCube(uCube, normalize(vDir)).rgb; gl_FragColor = vec4(c * uFade, 1.0); }`
+    })
+  )
+  nebula.renderOrder = -20
+  nebula.frustumCulled = false
+  nebula.layers.set(LAYERS.ENTIRE_SCENE)
+  sky.add(nebula)
+}
+
+const starMat = (sizeMul, alphaMul) => new THREE.ShaderMaterial({
+  transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: {
+    iTime: TIME, uPx: PX, uFade: SKYFADE,
+    uSizeMul: { value: sizeMul }, uAlphaMul: { value: alphaMul },
+    uTwinkle: { value: hexToVec3(P.twinkleColor) },
+    uTwinkleAmount: { value: P.twinkleAmount }, uTwinkleSpeed: { value: P.twinkleSpeed }
+  },
+  vertexShader: `
+attribute float aMag; attribute float aTemp; attribute float aSeed;
+uniform float iTime; uniform float uPx; uniform float uFade; uniform float uSizeMul; uniform float uAlphaMul;
+uniform vec3 uTwinkle; uniform float uTwinkleAmount; uniform float uTwinkleSpeed;
+varying vec3 vCol; varying float vA; varying float vSpike;
+void main(){
+  vec3 cool = vec3(0.66, 0.78, 1.0), white = vec3(1.0, 0.95, 0.80), amber = vec3(1.0, 0.71, 0.16), orange = vec3(1.0, 0.42, 0.22);
+  vec3 c = aTemp < 0.33 ? mix(cool, white, aTemp / 0.33)
+         : aTemp < 0.66 ? mix(white, amber, (aTemp - 0.33) / 0.33)
+         : mix(amber, orange, (aTemp - 0.66) / 0.34);
+  float tw = 0.5 + 0.5 * sin(iTime * (uTwinkleSpeed * (0.6 + aSeed)) + aSeed * 100.0);
+  float rare = step(0.9, fract(aSeed * 7.31));
+  c = mix(c, uTwinkle, rare * tw * uTwinkleAmount * 0.55);
+  float scint = 1.0 - 0.30 * tw * (0.35 + 0.65 * aMag);
+  vSpike = smoothstep(0.80, 1.0, aMag);
+  vCol = c;
+  vA = (0.22 + 0.95 * sqrt(aMag)) * scint * uFade * uAlphaMul;
+  gl_PointSize = (1.0 + 5.5 * aMag + 9.0 * vSpike) * uPx * uSizeMul;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`,
+  fragmentShader: `
+varying vec3 vCol; varying float vA; varying float vSpike;
+void main(){
+  vec2 p = 2.0 * gl_PointCoord - 1.0; float d = length(p);
+  if (d > 1.0) discard;
+  float core = exp(-d * d * 6.0);
+  float halo = (1.0 - smoothstep(0.0, 1.0, d)) * 0.35;
+  float spike = (exp(-abs(p.x) * 26.0) * exp(-abs(p.y) * 2.6) + exp(-abs(p.y) * 26.0) * exp(-abs(p.x) * 2.6)) * vSpike * 0.9;
+  float t = core + halo + spike;
+  vec3 c = mix(vCol, vec3(1.0), core * 0.6);
+  gl_FragColor = vec4(c, clamp(t, 0.0, 1.0) * vA);
+}`
+})
+
+function randSphere(r) {
+  const u = r() * 2 - 1, a = r() * Math.PI * 2, s = Math.sqrt(1 - u * u)
+  return new THREE.Vector3(s * Math.cos(a), u, s * Math.sin(a))
+}
+function buildStars(n, rnd, mode) {
+  const pos = new Float32Array(n * 3), mag = new Float32Array(n), temp = new Float32Array(n), seed = new Float32Array(n)
+  const v = new THREE.Vector3()
+  for (let i = 0; i < n; i++) {
+    if (mode === 'field') {
+      v.copy(randSphere(rnd))
+      mag[i] = Math.pow(rnd(), 8)
+      const r = rnd()
+      temp[i] = r < 0.18 ? rnd() * 0.2 : r < 0.65 ? 0.28 + rnd() * 0.22 : r < 0.9 ? 0.5 + rnd() * 0.25 : 0.78 + rnd() * 0.22
+    } else {
+      const th = rnd() * Math.PI * 2
+      const g = (rnd() + rnd() + rnd() - 1.5) * 0.62
+      const lat = g * (0.08 + 0.07 * rnd())
+      v.copy(MW_E1).multiplyScalar(Math.cos(th)).addScaledVector(MW_E2, Math.sin(th)).addScaledVector(MW_N, lat).normalize()
+      mag[i] = Math.pow(rnd(), 10) * 0.65
+      temp[i] = 0.3 + rnd() * 0.45
+    }
+    pos[i * 3] = v.x * SKY_R; pos[i * 3 + 1] = v.y * SKY_R; pos[i * 3 + 2] = v.z * SKY_R
+    seed[i] = rnd()
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  g.setAttribute('aMag', new THREE.BufferAttribute(mag, 1))
+  g.setAttribute('aTemp', new THREE.BufferAttribute(temp, 1))
+  g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1))
+  return g
+}
+const skyRnd = mulberry32(20260213)
+const fieldStars = new THREE.Points(buildStars(P.starCount, skyRnd, 'field'), starMat(1.0, 1.0))
+const milkyStars = new THREE.Points(buildStars(P.milkyWayStars, skyRnd, 'mw'), starMat(0.85, 0.8))
+for (const [m, o] of [[milkyStars, -11], [fieldStars, -10]]) {
+  m.frustumCulled = false; m.renderOrder = o; m.layers.set(LAYERS.ENTIRE_SCENE); sky.add(m)
+}
+
+/* ───────────── 4. OSIRIS EARTH & PROCEDURAL OFFLINE TEXTURE FALLBACK ───────────── */
+const SUN = new THREE.Vector3(-0.85, 0.48, 0.58).normalize()
+const earthRoot = new THREE.Group()
+const earthMesh = new THREE.Mesh()
+scene.add(earthRoot)
+earthRoot.add(earthMesh)
+
+// Procedural offline texture generator so Earth looks rich even when emulator is offline
+function makeProceduralPlanetSet() {
+  const W = 512, H = 256
+  const dayC = document.createElement('canvas'); dayC.width = W; dayC.height = H
+  const specC = document.createElement('canvas'); specC.width = W; specC.height = H
+  const nightC = document.createElement('canvas'); nightC.width = W; nightC.height = H
+  const cloudC = document.createElement('canvas'); cloudC.width = W; cloudC.height = H
+  const dCtx = dayC.getContext('2d'), sCtx = specC.getContext('2d'), nCtx = nightC.getContext('2d'), cCtx = cloudC.getContext('2d')
+  const dImg = dCtx.createImageData(W, H), sImg = sCtx.createImageData(W, H), nImg = nCtx.createImageData(W, H), cImg = cCtx.createImageData(W, H)
+
+  const hash = (x, y, z) => {
+    let n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453
+    return n - Math.floor(n)
+  }
+  const fbm = (x, y, z) => {
+    let v = 0, a = 0.5, f = 1.6
+    for (let i = 0; i < 4; i++) {
+      v += a * hash(Math.floor(x * f), Math.floor(y * f), Math.floor(z * f))
+      f *= 2.1; a *= 0.5
+    }
+    return v
+  }
+
+  for (let y = 0; y < H; y++) {
+    const v = y / H, lat = (0.5 - v) * Math.PI
+    const cosL = Math.cos(lat), sinL = Math.sin(lat)
+    const ice = Math.abs(lat) > 1.22 ? 1 : 0
+    for (let x = 0; x < W; x++) {
+      const u = x / W, lon = (u - 0.5) * Math.PI * 2
+      const nx = cosL * Math.cos(lon), ny = sinL, nz = cosL * Math.sin(lon)
+      const h = fbm(nx + 2.1, ny + 1.3, nz + 4.7)
+      const cl = fbm(nx * 2.2 + 5, ny * 2.2, nz * 2.2 + 3)
+      const isLand = h > 0.49 || ice
+      const idx = (y * W + x) * 4
+
+      if (ice) {
+        dImg.data.set([220, 232, 245, 255], idx)
+        sImg.data.set([40, 40, 40, 255], idx)
+      } else if (isLand) {
+        const arid = Math.abs(lat) < 0.55 && h > 0.56
+        dImg.data.set(arid ? [152, 128, 86, 255] : [36, 84, 52, 255], idx)
+        sImg.data.set([12, 12, 12, 255], idx)
+      } else {
+        const deep = clamp((0.49 - h) * 4, 0, 1)
+        dImg.data.set([Math.round(10 * (1 - deep) + 5), Math.round(38 * (1 - deep) + 16), Math.round(88 * (1 - deep) + 42), 255], idx)
+        sImg.data.set([235, 235, 235, 255], idx)
+      }
+
+      const city = isLand && !ice && Math.abs(lat) < 1.0 && h < 0.62 && hash(x, y, 9) > 0.82 ? 220 : 0
+      nImg.data.set([city, Math.round(city * 0.72), Math.round(city * 0.35), 255], idx)
+
+      const cVal = cl > 0.52 ? Math.min(255, Math.round((cl - 0.52) * 520)) : 0
+      cImg.data.set([cVal, cVal, cVal, cVal], idx)
+    }
+  }
+  dCtx.putImageData(dImg, 0, 0); sCtx.putImageData(sImg, 0, 0); nCtx.putImageData(nImg, 0, 0); cCtx.putImageData(cImg, 0, 0)
+  return { dayC, specC, nightC, cloudC }
+}
+
+const procTex = makeProceduralPlanetSet()
+
+function loadTex(file, fallbackCanvas, wrapRepeat) {
+  const tex = new THREE.CanvasTexture(fallbackCanvas)
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
+  if (wrapRepeat) tex.wrapS = THREE.RepeatWrapping
+  new THREE.TextureLoader().load(TEX_BASE + file, loaded => {
+    tex.image = loaded.image
+    if (wrapRepeat) tex.wrapS = THREE.RepeatWrapping
+    tex.needsUpdate = true
+  }, undefined, () => {})
+  return tex
+}
+
+const earthUniforms = {
+  uDay: { value: loadTex('earth_atmos_2048.jpg', procTex.dayC) },
+  uNight: { value: loadTex('earth_lights_2048.png', procTex.nightC) },
+  uSpec: { value: loadTex('earth_specular_2048.jpg', procTex.specC) },
+  uCloud: { value: loadTex('earth_clouds_1024.png', procTex.cloudC, true) },
+  uSun: { value: SUN }, uTime: { value: 0 }, uFade: { value: 0 }
+}
+
+earthMesh.geometry = new THREE.SphereGeometry(1, 128, 96)
+earthMesh.material = new THREE.ShaderMaterial({
+  uniforms: earthUniforms, transparent: true, depthWrite: true,
+  vertexShader: `
+varying vec2 vUv; varying vec3 vN; varying vec3 vW; varying vec3 vLocal;
+void main(){
+  vUv = uv; vLocal = position;
+  vN = normalize(mat3(modelMatrix) * normal);
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`,
+  fragmentShader: `
+uniform sampler2D uDay; uniform sampler2D uNight; uniform sampler2D uSpec; uniform sampler2D uCloud;
+uniform vec3 uSun; uniform float uTime; uniform float uFade;
+varying vec2 vUv; varying vec3 vN; varying vec3 vW; varying vec3 vLocal;
+void main(){
+  vec3 N = normalize(vN);
+  vec3 V = normalize(cameraPosition - vW);
+  float ndl = dot(N, uSun);
+  float day = smoothstep(-0.14, 0.26, ndl);
+
+  vec3 dc = texture2D(uDay, vUv).rgb;
+  vec3 nc = texture2D(uNight, vUv).rgb;
+  float ocean = texture2D(uSpec, vUv).r;
+  float arcticOcean = smoothstep(0.84, 0.94, vUv.y) * smoothstep(0.55, 0.9, ocean);
+  dc = mix(dc, vec3(0.015, 0.075, 0.16), arcticOcean);
+
+  vec2 cuv = vUv + vec2(uTime * 0.0032, 0.0);
+  vec4 ct = texture2D(uCloud, cuv);
+  float cl = smoothstep(0.06, 0.72, ct.a) * 0.42;
+
+  // Sunlit surface + ocean Fresnel & specular glint
+  vec3 lit = dc * (0.07 + 1.12 * max(ndl, 0.0));
+  lit = mix(lit, lit * vec3(0.82, 0.96, 1.18), ocean * 0.55);
+  vec3 H = normalize(uSun + V);
+  float spec = pow(max(dot(N, H), 0.0), 84.0) * ocean * 0.95;
+  lit += vec3(1.0, 0.92, 0.76) * spec;
+  lit = mix(lit, vec3(0.12 + 0.98 * max(ndl, 0.0)), cl * 0.82);
+
+  // Night side + warm golden city networks
+  vec3 nightBase = dc * vec3(0.025, 0.045, 0.11) + cl * vec3(0.018, 0.028, 0.06);
+  vec3 lights = nc * vec3(1.0, 0.74, 0.34) * 2.15 * (1.0 - cl * 0.68);
+  vec3 col = mix(nightBase + lights, lit, day);
+
+  float antarcticLand = (1.0 - smoothstep(0.12, 0.5, ocean)) *
+    (1.0 - smoothstep(0.03, 0.17, vUv.y));
+  vec3 iceColor = vec3(0.58, 0.69, 0.82) * (0.32 + 0.68 * max(ndl, 0.0));
+  col = mix(col, iceColor, antarcticLand);
+
+  // Subtle OSIRIS orbital telemetry lat/lon grid
+  float latG = abs(fract(vUv.y * 18.0) - 0.5);
+  float lonG = abs(fract(vUv.x * 36.0) - 0.5);
+  float grid = smoothstep(0.485, 0.5, max(1.0 - latG * 20.0, 1.0 - lonG * 20.0));
+  col += vec3(0.22, 0.52, 0.95) * grid * 0.045;
+
+  // Rayleigh & Mie atmospheric limb scattering (OSIRIS signature horizon)
+  float fres = pow(1.0 - max(dot(N, V), 0.0), 2.85);
+  float sunSide = smoothstep(-0.38, 0.55, ndl);
+  col += vec3(0.24, 0.58, 1.0) * fres * (0.20 + 0.98 * sunSide) * 1.38;
+
+  // Golden/crimson sunset terminator band
+  float tq = ndl / 0.13;
+  float term = exp(-tq * tq);
+  col += vec3(1.0, 0.48, 0.18) * term * (0.25 + 0.85 * fres);
+
+  gl_FragColor = vec4(col * uFade, 1.0);
+}`
+})
+earthMesh.renderOrder = 10
+earthMesh.layers.set(LAYERS.ENTIRE_SCENE)
+
+// Outer Volumetric Atmosphere Shell
+const shell = new THREE.Mesh(
+  new THREE.SphereGeometry(1.165, 96, 64),
+  new THREE.ShaderMaterial({
+    uniforms: { uFade: earthUniforms.uFade },
+    transparent: true, blending: THREE.AdditiveBlending, side: THREE.BackSide, depthWrite: false,
+    vertexShader: `varying vec3 vN; varying vec3 vW;
+void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `
+uniform float uFade; varying vec3 vN; varying vec3 vW;
+void main(){
+  vec3 N = normalize(vN); vec3 V = normalize(cameraPosition - vW);
+  float d = dot(N, V);
+  float g = pow(smoothstep(0.0, 0.55, -d), 2.2);
+  float sun = 0.72;
+  vec3 c = mix(vec3(0.18, 0.46, 1.0), vec3(0.56, 0.84, 1.0), sun);
+  gl_FragColor = vec4(c, g * sun * uFade * 0.68);
+}`
+  })
+)
+shell.renderOrder = 11
+shell.layers.set(LAYERS.ENTIRE_SCENE)
+shell.layers.enable(LAYERS.BLOOM_SCENE)
+earthRoot.add(shell)
+
+// Black silhouette occluder for Bloom pass
+const occluder = new THREE.Mesh(new THREE.SphereGeometry(0.998, 64, 48), new THREE.MeshBasicMaterial({ color: 0x000000 }))
+occluder.layers.set(LAYERS.BLOOM_SCENE)
+earthRoot.add(occluder)
+
+/* ───────────── 5. OSIRIS HORIZON vs FULL GLOBE LAYOUT ───────────── */
+let viewMode = params.get('view') === 'globe' ? 'globe' : 'horizon'
+let earthBaseYTarget = -6, earthBaseY = -6
+let earthRTarget = 7.5, earthR = 7.5
+let zoomOffset = 0, zoomOffsetTarget = 0
+
+function computeEarthLayout() {
+  const aspect = innerWidth / innerHeight
+  const visH = 2 * BASE_Z * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5))
+  const visW = visH * aspect
+  const portrait = aspect < 0.9
+  computeEarthLayout.visH = visH
+
+  if (viewMode === 'horizon') {
+    // Colossal OSIRIS planetary limb dominating the lower/center viewport
+    earthRTarget = portrait ? clamp(visW * 1.28, 6.2, 10.5) : clamp(visW * 0.42, 6.8, 11.2)
+    const rise = visH * (portrait ? 0.62 : 0.58)
+    earthBaseYTarget = -visH / 2 + rise - earthRTarget
+  } else {
+    // Full tactical orbital globe centered in viewport
+    earthRTarget = clamp(Math.min(visW, visH) * (portrait ? 0.39 : 0.34), 3.2, 5.2)
+    earthBaseYTarget = portrait ? -visH * 0.03 : -visH * 0.02
+  }
+}
+computeEarthLayout()
+earthR = earthRTarget
+earthBaseY = earthBaseYTarget
+earthRoot.scale.setScalar(earthR)
+document.getElementById('modeLabel').textContent = viewMode === 'horizon' ? 'Горизонт' : 'Глобус'
+
+/* ───────────── 6. COMETS & METEORS ───────────── */
+const COMET_AWAY = new THREE.Vector3(0.5, 0.7, -0.4).normalize()
+class Comet {
+  constructor(cfg) {
+    this.cfg = cfg; this.active = false
+    this.start = new THREE.Vector3(); this.dir = new THREE.Vector3(); this.head = new THREE.Vector3()
+    this.t0 = 0; this.dur = 1; this.speed = 1
+    const M = cfg.particles, rnd = Math.random
+    const aT = new Float32Array(M), aRand = new Float32Array(M * 3), aKind = new Float32Array(M)
+    for (let i = 0; i < M; i++) {
+      aKind[i] = i === 0 ? 2 : (rnd() < 0.35 ? 0 : 1)
+      aT[i] = i === 0 ? 0 : Math.pow(rnd(), 1.25)
+      aRand[i * 3] = rnd(); aRand[i * 3 + 1] = rnd(); aRand[i * 3 + 2] = rnd()
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(M * 3), 3))
+    g.setAttribute('aT', new THREE.BufferAttribute(aT, 1))
+    g.setAttribute('aRand', new THREE.BufferAttribute(aRand, 3))
+    g.setAttribute('aKind', new THREE.BufferAttribute(aKind, 1))
+    this.uniforms = {
+      uTime: TIME, uPx: PX,
+      uHead: { value: this.head }, uDir: { value: this.dir }, uAway: { value: COMET_AWAY },
+      uLen: { value: cfg.len }, uAlpha: { value: 0 }, uHeadSize: { value: cfg.headSize },
+      uSizeK: { value: cfg.sizeK }, uAwayMix: { value: cfg.awayMix }, uFlow: { value: cfg.flow },
+      uCore: { value: hexToVec3('#fff3d0') }, uIon: { value: hexToVec3(cfg.ion) }, uDust: { value: hexToVec3(cfg.dust) }
+    }
+    this.points = new THREE.Points(g, new THREE.ShaderMaterial({
+      uniforms: this.uniforms, transparent: true, depthTest: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: `
+attribute float aT; attribute vec3 aRand; attribute float aKind;
+uniform float uTime; uniform float uPx;
+uniform vec3 uHead; uniform vec3 uDir; uniform vec3 uAway;
+uniform float uLen; uniform float uAlpha; uniform float uHeadSize; uniform float uSizeK; uniform float uAwayMix; uniform float uFlow;
+uniform vec3 uCore; uniform vec3 uIon; uniform vec3 uDust;
+varying vec3 vCol; varying float vA;
+void main(){
+  vec3 back = -uDir;
+  vec3 dustDir = normalize(mix(back, uAway, uAwayMix));
+  vec3 ionDir = normalize(mix(back, uAway, min(1.0, uAwayMix * 1.4)));
+  vec3 side = normalize(cross(dustDir, uDir) + vec3(0.0001, 0.0002, 0.0003));
+  float s = fract(aT + uTime * uFlow * (0.4 + 0.6 * aRand.x));
+  vec3 pos; float size; float alpha; vec3 col;
+  if (aKind > 1.5) {
+    pos = uHead; size = uHeadSize; alpha = 1.0; col = uCore;
+  } else if (aKind < 0.5) {
+    pos = uHead + ionDir * uLen * 1.3 * s + (aRand - 0.5) * uLen * 0.02 * (0.3 + s);
+    size = mix(4.0, 1.6, s) * uSizeK; alpha = pow(1.0 - s, 1.6) * 0.55 * (0.5 + 0.5 * aRand.y);
+    col = mix(uCore, uIon, smoothstep(0.0, 0.25, s));
+  } else {
+    pos = uHead + dustDir * uLen * s + side * uLen * 0.16 * s * s + (aRand - 0.5) * uLen * 0.09 * s;
+    size = mix(8.0, 3.0, s) * uSizeK; alpha = pow(1.0 - s, 1.8) * 0.6 * (0.5 + 0.5 * aRand.y);
+    col = mix(uCore, uDust, smoothstep(0.0, 0.3, s));
+  }
+  vCol = col; vA = alpha * uAlpha;
+  vec4 mv = viewMatrix * vec4(pos, 1.0);
+  gl_PointSize = max(size * uPx * 50.0 / max(-mv.z, 0.5), 1.0);
+  gl_Position = projectionMatrix * mv;
+}`,
+      fragmentShader: `
+varying vec3 vCol; varying float vA;
+void main(){ vec2 p = 2.0 * gl_PointCoord - 1.0; float d = length(p); if (d > 1.0) discard;
+  float g = exp(-d * d * 3.2) * (1.0 - smoothstep(0.7, 1.0, d));
+  gl_FragColor = vec4(vCol, g * vA); }`
+    }))
+    this.points.frustumCulled = false; this.points.visible = false; this.points.renderOrder = 13
+    this.points.layers.set(LAYERS.ENTIRE_SCENE)
+    scene.add(this.points)
+  }
+  spawn(t) {
+    const c = this.cfg
+    const z0 = -(c.zMin + Math.random() * (c.zMax - c.zMin))
+    const dist = camera.position.z - z0
+    const halfH = dist * Math.tan(THREE.MathUtils.degToRad(21)), halfW = halfH * camera.aspect
+    const side = Math.random() < 0.5 ? -1 : 1
+    const len = c.len * (dist / 50)
+    const ys = halfH * (c.yMin + Math.random() * (c.yMax - c.yMin))
+    const ye = ys - halfH * c.drop * (0.3 + Math.random())
+    const end = new THREE.Vector3(-side * (halfW * 1.1 + len * 1.3), ye, z0 + (Math.random() - 0.5) * c.zJit)
+    this.start.set(side * (halfW * 1.1 + len * 0.5), ys, z0)
+    this.dir.copy(end).sub(this.start)
+    const D = this.dir.length(); this.dir.normalize()
+    this.dur = c.durMin + Math.random() * (c.durMax - c.durMin)
+    this.speed = D / this.dur
+    this.uniforms.uLen.value = len
+    this.t0 = t; this.active = true; this.points.visible = true
+  }
+  update(t) {
+    if (!this.active) return
+    const age = t - this.t0
+    if (age > this.dur) { this.active = false; this.points.visible = false; return }
+    const k = age / this.dur
+    this.head.copy(this.start).addScaledVector(this.dir, this.speed * age)
+    this.uniforms.uAlpha.value = smooth(0, 0.12, k) * (1 - smooth(0.82, 1, k))
+  }
+}
+const cometCfg = {
+  particles: 650, len: 15, headSize: 21, sizeK: 1, awayMix: 0.3, flow: 0.16,
+  ion: '#8fd3ff', dust: '#ffb52a', zMin: 24, zMax: 50, zJit: 14, yMin: 0.05, yMax: 0.85, drop: 0.45, durMin: 9, durMax: 14
+}
+const meteorCfg = {
+  particles: 160, len: 6, headSize: 9, sizeK: 0.55, awayMix: 0.0, flow: 0.0,
+  ion: '#ffe9b0', dust: '#ff8a3a', zMin: 14, zMax: 26, zJit: 6, yMin: 0.1, yMax: 0.95, drop: 0.9, durMin: 0.8, durMax: 1.5
+}
+const comets = [new Comet(cometCfg), new Comet(cometCfg)]
+const meteors = [new Comet(meteorCfg), new Comet(meteorCfg)]
+let nextComet = 2.0, nextMeteor = 4.2
+function schedule(pool, t) { const f = pool.find(c => !c.active); if (f) f.spawn(t) }
+
+/* ───────────── 7. SATELLITES IN LOW EARTH ORBIT ───────────── */
+const ORBITS = [
+  { inc: 0.90, node: 0.5, ph: 0.3, r: 1.12, T: 62, n: 1, size: 5.4, sp: 0 },
+  { inc: 1.72, node: 2.2, ph: 2.0, r: 1.19, T: 84, n: 1, size: 3.3, sp: 0 },
+  { inc: 0.52, node: 4.1, ph: 4.4, r: 1.08, T: 55, n: 1, size: 3.1, sp: 0 },
+  { inc: 1.15, node: 5.3, ph: 1.1, r: 1.24, T: 96, n: 1, size: 3.0, sp: 0 },
+  { inc: 0.98, node: 3.0, ph: 5.2, r: 1.15, T: 70, n: 6, size: 2.3, sp: 0.016 }
+]
+const TRAIL = 12, TRAIL_STEP = 0.007
+const sats = []
+for (const o of ORBITS) {
+  const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(o.inc, o.node, 0))
+  for (let i = 0; i < o.n; i++) sats.push({ o, m, off: -i * o.sp, seed: Math.random() })
+}
+const SP_COUNT = sats.length * (TRAIL + 1)
+const satPos = new Float32Array(SP_COUNT * 3), satSize = new Float32Array(SP_COUNT), satK = new Float32Array(SP_COUNT), satSeed = new Float32Array(SP_COUNT)
+sats.forEach((s, si) => {
+  for (let k = 0; k <= TRAIL; k++) {
+    const idx = si * (TRAIL + 1) + k
+    satSize[idx] = s.o.size; satK[idx] = k / (TRAIL + 1); satSeed[idx] = s.seed
+  }
+})
+const satGeo = new THREE.BufferGeometry()
+const satAttr = new THREE.BufferAttribute(satPos, 3); satAttr.setUsage(THREE.DynamicDrawUsage)
+satGeo.setAttribute('position', satAttr)
+satGeo.setAttribute('aSize', new THREE.BufferAttribute(satSize, 1))
+satGeo.setAttribute('aK', new THREE.BufferAttribute(satK, 1))
+satGeo.setAttribute('aSeed', new THREE.BufferAttribute(satSeed, 1))
+const satFade = { value: 0 }
+const satPoints = new THREE.Points(satGeo, new THREE.ShaderMaterial({
+  transparent: true, depthTest: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uTime: TIME, uPx: PX, uFade: satFade, uSun: { value: SUN } },
+  vertexShader: `
+attribute float aSize; attribute float aK; attribute float aSeed;
+uniform float uTime; uniform float uPx; uniform float uFade; uniform vec3 uSun;
+varying float vA; varying float vSize;
+void main(){
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vec3 c = modelMatrix[3].xyz; float R = length(modelMatrix[0].xyz);
+  vec3 rel = wp.xyz - c;
+  float sd = dot(rel, uSun);
+  float lit = sd > 0.0 ? 1.0 : smoothstep(R * 0.92, R * 1.03, length(rel - uSun * sd));
+  float gl = 0.5 + 0.5 * sin(uTime * (1.2 + aSeed * 2.0) + aSeed * 50.0);
+  float glint = 0.96 + 0.04 * gl * gl * gl;
+  vA = (0.15 + 0.85 * lit) * glint * (1.0 - aK) * (1.0 - aK) * uFade;
+  vSize = aSize;
+  vec4 mv = viewMatrix * wp;
+  gl_PointSize = max(aSize * uPx * (14.0 / max(-mv.z, 0.5)) * (1.0 - 0.5 * aK) * (0.98 + 0.02 * glint), 1.0);
+  gl_Position = projectionMatrix * mv;
+}`,
+  fragmentShader: `
+varying float vA; varying float vSize;
+void main(){
+  vec2 p = 2.0 * gl_PointCoord - 1.0; float d = length(p); if (d > 1.0) discard;
+  float core = exp(-d * d * 7.0);
+  float flare = (exp(-abs(p.x) * 20.0) * exp(-abs(p.y) * 5.0) + exp(-abs(p.y) * 20.0) * exp(-abs(p.x) * 5.0)) * step(4.5, vSize) * 0.6;
+  vec3 c = mix(vec3(1.0, 0.86, 0.55), vec3(1.0, 0.97, 0.88), core);
+  gl_FragColor = vec4(c, clamp(core + flare, 0.0, 1.0) * vA);
+}`
+}))
+satPoints.frustumCulled = false; satPoints.renderOrder = 13
+satPoints.layers.set(LAYERS.ENTIRE_SCENE); satPoints.layers.enable(LAYERS.BLOOM_SCENE)
+earthRoot.add(satPoints)
+
+const _sv = new THREE.Vector3()
+function updateSats(t) {
+  sats.forEach((s, si) => {
+    const w = (Math.PI * 2 / Math.abs(s.o.T)) * Math.sign(s.o.T)
+    const phi = s.o.ph + w * t + s.off
+    for (let k = 0; k <= TRAIL; k++) {
+      const a = phi - Math.sign(w) * k * TRAIL_STEP
+      _sv.set(Math.cos(a) * s.o.r, 0, Math.sin(a) * s.o.r).applyMatrix4(s.m)
+      const idx = (si * (TRAIL + 1) + k) * 3
+      satPos[idx] = _sv.x; satPos[idx + 1] = _sv.y; satPos[idx + 2] = _sv.z
+    }
+  })
+  satAttr.needsUpdate = true
+}
+
+/* ───────────── 8. WORLD EVENTS DATA & ANTI-OVERLAP DECONFLICTION ───────────── */
+const TYPES = {
+  earthquake: { label: 'Землетрясения', color: '#ffcf2a' },
+  wildfire:   { label: 'Пожары',        color: '#ff3b1f' },
+  storm:      { label: 'Штормы',        color: '#5ec8ff' },
+  volcano:    { label: 'Вулканы',       color: '#ff5e8a' },
+  flood:      { label: 'Наводнения',    color: '#4f8bff' },
+  conflict:   { label: 'Конфликты',     color: '#ff3b1f' },
+  protest:    { label: 'Протесты',      color: '#ff8a3a' },
+  political:  { label: 'Политика',      color: '#b48bff' },
+  economic:   { label: 'Экономика',     color: '#52d6a5' },
+  humanitarian: { label: 'Гуманитарные', color: '#ff5e8a' },
+  other:      { label: 'Прочее',        color: '#b48bff' }
+}
+const TYPE_ALIAS = {
+  quake: 'earthquake', seismic: 'earthquake', fire: 'wildfire',
+  hurricane: 'storm', typhoon: 'storm', cyclone: 'storm', tornado: 'storm',
+  eruption: 'volcano', ash: 'volcano', tsunami: 'flood', water: 'flood'
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const SEV_LABEL = ['', 'Низкая', 'Средняя', 'Высокая', 'Критическая']
+
+function normalize(raw) {
+  let type = String(raw.type || raw.category || 'other').toLowerCase()
+  for (const [k, v] of Object.entries(TYPE_ALIAS)) { if (type.includes(k)) { type = v; break } }
+  if (!TYPES[type]) type = 'other'
+  const lat = Number(raw.lat ?? raw.latitude), lon = Number(raw.lon ?? raw.lng ?? raw.longitude)
+  if (!isFinite(lat) || !isFinite(lon) || raw.id == null) return null
+  let sev = raw.severity ?? raw.importance ?? raw.priority ?? 1
+  if (typeof sev === 'string') {
+    const s = sev.toLowerCase()
+    sev = s.includes('crit') || s.includes('крит') ? 4
+      : s.includes('high') || s.includes('выс') ? 3
+      : s.includes('med') || s.includes('сред') ? 2 : 1
+  }
+  let ts = raw.timestamp ?? raw.time ?? raw.createdAt
+  if (ts == null) return null
+  if (typeof ts === 'string' && isNaN(Number(ts))) ts = Date.parse(ts)
+  if (!Number.isFinite(Number(ts))) return null
+  return {
+    id: raw.id,
+    title: raw.title || raw.name || raw.summary || 'Событие',
+    type,
+    severity: clamp(Math.round(Number(sev)) || 1, 1, 4),
+    lat: clamp(lat, -89.5, 89.5),
+    lon: ((lon + 540) % 360) - 180,
+    place: raw.place || [raw.city, raw.region, raw.country].filter(Boolean).join(', ') || raw.location || `${lat.toFixed(1)}°, ${lon.toFixed(1)}°`,
+    description: raw.description || '',
+    source: raw.source || '',
+    timestamp: Number(ts)
+  }
+}
+
+function timeAgo(ts) {
+  const m = Math.max(1, Math.round((Date.now() - ts) / 60000))
+  if (m < 60) return `${m} мин назад`
+  const h = Math.round(m / 60)
+  if (h < 24) return `${h} ч назад`
+  return `${Math.round(h / 24)} д назад`
+}
+
+function ll2v(lat, lon, r) {
+  const phi = (lon + 180) * Math.PI / 180, lt = lat * Math.PI / 180
+  return new THREE.Vector3(-r * Math.cos(phi) * Math.cos(lt), r * Math.sin(lt), r * Math.sin(phi) * Math.cos(lt))
+}
+
+// Golden-angle spiral deconfliction so overlapping events in dense clusters stay distinct & clickable
+function deconflictCoordinates(evList) {
+  const buckets = new Map()
+  const cellDeg = 0.85
+  evList.forEach(e => {
+    const key = `${Math.round(e.lat / cellDeg)}:${Math.round(e.lon / cellDeg)}`
+    let b = buckets.get(key)
+    if (!b) { b = []; buckets.set(key, b) }
+    b.push(e)
+  })
+  buckets.forEach(group => {
+    if (group.length <= 1) {
+      group[0].renderLat = group[0].lat
+      group[0].renderLon = group[0].lon
+      return
+    }
+    group.sort((a, b) => b.severity - a.severity)
+    group.forEach((e, idx) => {
+      if (idx === 0) { e.renderLat = e.lat; e.renderLon = e.lon; return }
+      const angle = idx * 2.3999632
+      const rad = 0.24 * Math.sqrt(idx)
+      const cosLat = Math.max(0.25, Math.cos(e.lat * Math.PI / 180))
+      e.renderLat = clamp(e.lat + Math.sin(angle) * rad, -86, 86)
+      e.renderLon = ((e.lon + (Math.cos(angle) * rad) / cosLat + 540) % 360) - 180
+    })
+  })
+}
+
+/* ───────────── 9. 3D EVENT MARKERS + RADIAL LIGHT PILLARS ───────────── */
+const markerFade = { value: 0 }
+const markerMat = new THREE.ShaderMaterial({
+  transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true,
+  uniforms: { uTime: TIME, uPx: PX, uFade: markerFade },
+  vertexShader: `
+attribute vec3 aColor; attribute float aSize; attribute float aPhase; attribute float aSev; attribute float aOn;
+uniform float uTime; uniform float uPx; uniform float uFade;
+varying vec3 vColor; varying float vA; varying float vPhase; varying float vSev;
+void main(){
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vec3 nW = normalize(mat3(modelMatrix) * position);
+  vec3 V = normalize(cameraPosition - wp.xyz);
+  float facing = dot(nW, V);
+  float pulse = 0.5 + 0.5 * sin(uTime * 2.4 + aPhase * 6.2831);
+  vec4 mv = viewMatrix * wp;
+  gl_PointSize = aSize * uPx * (14.5 / max(-mv.z, 1.2)) * (1.0 + 0.015 * pulse) * aOn;
+  vA = smoothstep(-0.04, 0.24, facing) * aOn * uFade;
+  vColor = aColor; vPhase = aPhase; vSev = aSev;
+  gl_Position = projectionMatrix * mv;
+}`,
+  fragmentShader: `
+uniform float uTime; varying vec3 vColor; varying float vA; varying float vPhase; varying float vSev;
+void main(){
+  vec2 p = 2.0 * gl_PointCoord - 1.0; float d = length(p); if (d > 1.0) discard;
+  float core = smoothstep(0.28, 0.0, d);
+  float glow = exp(-d * d * 4.8) * 0.62;
+  float r = fract(uTime * 0.48 + vPhase);
+  float ringR = 0.28 + 0.72 * r;
+  float ring = smoothstep(0.095, 0.0, abs(d - ringR)) * (1.0 - r) * step(1.5, vSev) * 0.03;
+  float a = clamp(core + glow + ring, 0.0, 1.0) * vA;
+  vec3 c = mix(vColor, vec3(1.0), core * 0.65);
+  gl_FragColor = vec4(c, a);
+}`
+})
+
+// 3D Vertical Light Pillars rising out of the Earth's crust
+const pillarMat = new THREE.ShaderMaterial({
+  transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true,
+  uniforms: { uTime: TIME, uFade: markerFade },
+  vertexShader: `
+attribute vec3 aColor; attribute float aTip; attribute float aOn; attribute float aPhase;
+uniform float uTime; uniform float uFade;
+varying vec3 vColor; varying float vA;
+void main(){
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vec3 nW = normalize(mat3(modelMatrix) * normalize(position));
+  vec3 V = normalize(cameraPosition - wp.xyz);
+  float facing = smoothstep(-0.02, 0.25, dot(nW, V));
+  float pulse = 0.99 + 0.01 * sin(uTime * 3.0 + aPhase * 6.2831);
+  vColor = mix(aColor, vec3(1.0), (1.0 - aTip) * 0.45);
+  vA = (1.0 - aTip * 0.88) * facing * aOn * uFade * pulse * 0.85;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}`,
+  fragmentShader: `
+varying vec3 vColor; varying float vA;
+void main(){ gl_FragColor = vec4(vColor, vA); }`
+})
+
+let markers = null, pillars = null
+
+/* ───────────── 10. STATE, UI & INTERACTION ───────────── */
+let events = [], byId = new Map(), filter = new Set(Object.keys(TYPES)), selected = null, source = 'loading'
+let yaw = 0.6, yawTarget = 0.6, tilt = 0.26, tiltTarget = 0.26, interacting = false
+const $ = id => document.getElementById(id)
+const toAndroid = (fn, ...a) => {
+  const bridge = window.Android
+  if (bridge && typeof bridge[fn] === 'function') bridge[fn](...a.map(String))
+}
+
+function buildMarkers() {
+  if (markers) { earthMesh.remove(markers); markers.geometry.dispose() }
+  if (pillars) { earthMesh.remove(pillars); pillars.geometry.dispose() }
+
+  deconflictCoordinates(events)
+  const n = events.length
+  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n), ph = new Float32Array(n), sev = new Float32Array(n), on = new Float32Array(n).fill(1)
+  const pPos = new Float32Array(n * 6), pCol = new Float32Array(n * 6), pTip = new Float32Array(n * 2), pOn = new Float32Array(n * 2).fill(1), pPh = new Float32Array(n * 2)
+
+  const rnd = mulberry32(7)
+  events.forEach((e, i) => {
+    e.local = ll2v(e.renderLat, e.renderLon, 1.004)
+    pos.set([e.local.x, e.local.y, e.local.z], i * 3)
+    const c = hexToVec3(TYPES[e.type].color)
+    col.set([c.x, c.y, c.z], i * 3)
+    size[i] = [10.5, 15, 20, 25.5][e.severity - 1] * (0.86 + 0.28 * rnd())
+    const phase = rnd()
+    ph[i] = phase; sev[i] = e.severity; e.idx = i
+
+    // Pillar base & elevated tip
+    const h = [0.022, 0.045, 0.075, 0.105][e.severity - 1] * (0.85 + 0.3 * rnd())
+    const tip = ll2v(e.renderLat, e.renderLon, 1.004 + h)
+    pPos.set([e.local.x, e.local.y, e.local.z, tip.x, tip.y, tip.z], i * 6)
+    pCol.set([c.x, c.y, c.z, c.x, c.y, c.z], i * 6)
+    pTip[i * 2] = 0; pTip[i * 2 + 1] = 1
+    pPh[i * 2] = phase; pPh[i * 2 + 1] = phase
+  })
+
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  g.setAttribute('aColor', new THREE.BufferAttribute(col, 3))
+  g.setAttribute('aSize', new THREE.BufferAttribute(size, 1))
+  g.setAttribute('aPhase', new THREE.BufferAttribute(ph, 1))
+  g.setAttribute('aSev', new THREE.BufferAttribute(sev, 1))
+  g.setAttribute('aOn', new THREE.BufferAttribute(on, 1))
+  markers = new THREE.Points(g, markerMat)
+  markers.frustumCulled = false; markers.renderOrder = 12
+  markers.layers.set(LAYERS.ENTIRE_SCENE); markers.layers.enable(LAYERS.BLOOM_SCENE)
+  earthMesh.add(markers)
+
+  const pg = new THREE.BufferGeometry()
+  pg.setAttribute('position', new THREE.BufferAttribute(pPos, 3))
+  pg.setAttribute('aColor', new THREE.BufferAttribute(pCol, 3))
+  pg.setAttribute('aTip', new THREE.BufferAttribute(pTip, 1))
+  pg.setAttribute('aOn', new THREE.BufferAttribute(pOn, 1))
+  pg.setAttribute('aPhase', new THREE.BufferAttribute(pPh, 1))
+  pillars = new THREE.LineSegments(pg, pillarMat)
+  pillars.frustumCulled = false; pillars.renderOrder = 12
+  pillars.layers.set(LAYERS.ENTIRE_SCENE); pillars.layers.enable(LAYERS.BLOOM_SCENE)
+  earthMesh.add(pillars)
+}
+
+function refreshOn() {
+  if (!markers || !pillars) return
+  const a = markers.geometry.attributes.aOn
+  const pa = pillars.geometry.attributes.aOn
+  events.forEach((e, i) => {
+    const v = filter.has(e.type) ? 1 : 0
+    a.array[i] = v
+    pa.array[i * 2] = v; pa.array[i * 2 + 1] = v
+  })
+  a.needsUpdate = true; pa.needsUpdate = true
+}
+
+function visibleEvents() { return events.filter(e => filter.has(e.type)) }
+
+function renderChips() {
+  const counts = {}; events.forEach(e => counts[e.type] = (counts[e.type] || 0) + 1)
+  $('chips').innerHTML = Object.entries(TYPES).filter(([k]) => counts[k]).map(([k, t]) =>
+    `<button class="chip ${filter.has(k) ? '' : 'off'}" data-k="${k}" style="--c:${t.color}"><i></i>${t.label}<em>${counts[k]}</em></button>`).join('')
+  $('chips').querySelectorAll('.chip').forEach(b => b.onclick = () => {
+    const k = b.dataset.k
+    filter.has(k) ? filter.delete(k) : filter.add(k)
+    if (filter.size === 0) Object.keys(TYPES).forEach(t => filter.add(t))
+    refreshOn(); renderChips(); renderFeed(); renderStats()
+    if (selected && !filter.has(selected.type)) clearSelection()
+  })
+}
+
+function renderStats() {
+  const v = visibleEvents()
+  $('stTotal').textContent = v.length
+  $('stDay').textContent = v.filter(e => Date.now() - e.timestamp < 864e5).length
+  $('stCrit').textContent = v.filter(e => e.severity === 4).length
+}
+
+function renderFeed() {
+  const v = visibleEvents().sort((a, b) => b.severity - a.severity || b.timestamp - a.timestamp)
+  const latest = visibleEvents().sort((a, b) => b.timestamp - a.timestamp).slice(0, 8)
+  const list = [...v.filter(e => e.severity === 4).slice(0, 8), ...latest].filter((e, i, arr) => arr.indexOf(e) === i).slice(0, 16)
+  $('feedMeta').textContent = `${v.length} активных точек`
+  $('feedList').innerHTML = list.map(e =>
+    `<div class="ev" data-id="${esc(e.id)}" style="--c:${TYPES[e.type].color}"><b>${esc(e.title)}</b><span>${timeAgo(e.timestamp)} · ${SEV_LABEL[e.severity]}</span></div>`
+  ).join('')
+  $('feedList').querySelectorAll('.ev').forEach(el => el.onclick = () => selectEvent(el.dataset.id))
+}
+
+function setStatus() {
+  const label = source === 'live' ? 'LIVE'
+    : source === 'cache' ? 'КЭШ ROOM'
+    : source === 'loading' ? 'ЗАГРУЗКА'
+    : source === 'error' ? 'ОШИБКА' : 'НЕТ ДАННЫХ'
+  $('statusText').textContent = `${label} · ${events.length}`
+}
+
+function setEvents(input) {
+  let arr = typeof input === 'string' ? JSON.parse(input) : input
+  if (arr && arr.events) arr = arr.events
+  const previousCount = events.length
+  events = (arr || []).map(normalize).filter(Boolean)
+  byId = new Map(events.map(e => [String(e.id), e]))
+  if (selected && !byId.has(String(selected.id))) clearSelection()
+  buildMarkers(); refreshOn(); renderChips(); renderStats(); renderFeed(); setStatus()
+  if (previousCount === 0 && events.length > 0) {
+    const firstEvent = [...events].sort((a, b) => b.severity - a.severity || b.timestamp - a.timestamp)[0]
+    flyTo(firstEvent)
+  }
+  return events.length
+}
+
+function flyTo(e) {
+  const d = ll2v(e.renderLat ?? e.lat, e.renderLon ?? e.lon, 1)
+  const psi = Math.atan2(-d.x, d.z)
+  let diff = psi - yawTarget
+  diff = Math.atan2(Math.sin(diff), Math.cos(diff))
+  yawTarget += diff
+
+  const visH = computeEarthLayout.visH || 10
+  const targetY = viewMode === 'horizon' ? -visH * 0.08 : visH * 0.04
+  const elev = Math.asin(clamp((targetY - earthBaseYTarget) / earthRTarget, -0.92, 0.92))
+  tiltTarget = clamp((e.renderLat ?? e.lat) * Math.PI / 180 - elev, -1.45, 1.45)
+}
+
+function selectEvent(id, fly = true) {
+  const e = byId.get(String(id)); if (!e) return
+  selected = e
+  const t = TYPES[e.type]
+  const cosT = Math.cos(4.2 * Math.PI / 180)
+  const near = events.filter(o => o !== e && filter.has(o.type) && o.local.dot(e.local) / 1.008016 > cosT)
+    .sort((a, b) => b.severity - a.severity).slice(0, 6)
+
+  const card = $('card')
+  card.style.setProperty('--c', t.color)
+  card.innerHTML = `
+    <button class="close" aria-label="Закрыть карточку">×</button>
+    <span class="badge"><i></i>${t.label}</span>
+    <h2>${esc(e.title)}</h2>
+    ${e.description && e.description !== e.title ? `<p class="meta">${esc(e.description)}</p>` : ''}
+    <div class="meta">${esc(e.place)} · ${timeAgo(e.timestamp)}</div>
+    <div class="meta">${e.lat.toFixed(3)}°, ${e.lon.toFixed(3)}°${e.source ? ` · ${esc(e.source)}` : ''}</div>
+    <div class="sev">${[1, 2, 3, 4].map(i => `<s class="${i <= e.severity ? 'on' : ''}"></s>`).join('')}<span style="margin-left:6px">${SEV_LABEL[e.severity]} важность</span></div>
+    ${near.length ? `<div class="nearh">В этом кластере ещё ${near.length}</div><div class="near">${near.map(o => `<button data-id="${esc(o.id)}" style="--c:${TYPES[o.type].color}"><i></i>${esc(o.title)}</button>`).join('')}</div>` : ''}
+    <div class="actions">
+      <button class="open">Подробнее →</button>
+      <button class="recenter">Фокус на точке</button>
+    </div>`
+  card.classList.add('show'); document.body.classList.add('has-sel')
+  card.querySelector('.close').onclick = clearSelection
+  card.querySelector('.open').onclick = () => toAndroid('onEventOpen', e.id)
+  card.querySelector('.recenter').onclick = () => flyTo(e)
+  card.querySelectorAll('.near button').forEach(b => b.onclick = () => selectEvent(b.dataset.id))
+  if (fly) flyTo(e)
+  toAndroid('onEventSelected', e.id)
+}
+
+function clearSelection() {
+  selected = null
+  tiltTarget = viewMode === 'horizon' ? 0.26 : 0.18
+  $('card').classList.remove('show'); document.body.classList.remove('has-sel')
+  $('ring').style.opacity = 0
+  toAndroid('onEventSelected', '')
+}
+
+/* ───────────── 11. SEARCH BAR & MODE SWITCHER ───────────── */
+const searchInput = $('searchInput'), searchResults = $('searchResults'), searchClear = $('searchClear')
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.trim().toLowerCase()
+  searchClear.style.display = q ? 'block' : 'none'
+  if (!q) { searchResults.classList.remove('show'); return }
+  const matches = visibleEvents().filter(e =>
+    e.title.toLowerCase().includes(q) || e.place.toLowerCase().includes(q) || TYPES[e.type].label.toLowerCase().includes(q)
+  ).sort((a, b) => b.severity - a.severity).slice(0, 10)
+
+  if (!matches.length) {
+    searchResults.innerHTML = `<div style="padding:8px 10px;font-size:11.5px;color:rgba(244,234,214,.55)">Ничего не найдено</div>`
+  } else {
+    searchResults.innerHTML = matches.map(e =>
+      `<button class="sr-item" data-id="${esc(e.id)}" style="--c:${TYPES[e.type].color}"><i></i><b>${esc(e.title)}</b><small>${SEV_LABEL[e.severity]}</small></button>`
+    ).join('')
+    searchResults.querySelectorAll('.sr-item').forEach(btn => btn.onclick = () => {
+      searchResults.classList.remove('show')
+      selectEvent(btn.dataset.id, true)
+    })
+  }
+  searchResults.classList.add('show')
+})
+searchClear.onclick = () => {
+  searchInput.value = ''; searchClear.style.display = 'none'; searchResults.classList.remove('show')
+}
+
+$('modeBtn').onclick = () => {
+  viewMode = viewMode === 'horizon' ? 'globe' : 'horizon'
+  $('modeLabel').textContent = viewMode === 'horizon' ? 'Горизонт' : 'Глобус'
+  $('modeBtn').classList.toggle('active', viewMode === 'horizon')
+  computeEarthLayout()
+  if (selected) flyTo(selected)
+}
+
+/* ───────────── 12. POINTER, DRAG, PINCH/WHEEL ZOOM & RAY-PICKING ───────────── */
+const tmpV = new THREE.Vector3(), tmpN = new THREE.Vector3(), tmpC = new THREE.Vector3()
+function screenOf(e) {
+  tmpV.copy(e.local); earthMesh.localToWorld(tmpV)
+  tmpN.copy(tmpV).sub(earthRoot.position).normalize()
+  tmpC.copy(camera.position).sub(tmpV).normalize()
+  const facing = tmpN.dot(tmpC)
+  const p = tmpV.clone().project(camera)
+  return { x: (p.x * 0.5 + 0.5) * innerWidth, y: (-p.y * 0.5 + 0.5) * innerHeight, facing }
+}
+
+function pick(cx, cy) {
+  let best = null, bd = 1e9
+  for (const e of events) {
+    if (!filter.has(e.type)) continue
+    const s = screenOf(e); if (s.facing < 0.05) continue
+    const d = Math.hypot(s.x - cx, s.y - cy) - e.severity * 2.5
+    if (d < bd) { bd = d; best = e }
+  }
+  if (best && bd < (COARSE ? 36 : 26)) selectEvent(best.id)
+}
+
+let drag = null
+canvas.addEventListener('pointerdown', e => {
+  searchResults.classList.remove('show')
+  drag = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0 }
+  interacting = true
+})
+window.addEventListener('pointermove', e => {
+  if (!drag) return
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y
+  drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy)
+  yawTarget += dx * 0.0042
+  tiltTarget = clamp(tiltTarget + dy * 0.0036, -1.35, 1.35)
+})
+window.addEventListener('pointerup', e => {
+  if (!drag) return
+  const d = drag; drag = null; interacting = false
+  if (d.moved < 8 && performance.now() - d.t < 550) pick(e.clientX, e.clientY)
+})
+window.addEventListener('pointercancel', () => { drag = null; interacting = false })
+window.addEventListener('wheel', e => {
+  zoomOffsetTarget = clamp(zoomOffsetTarget + e.deltaY * 0.003, -2.5, 3.5)
+}, { passive: true })
+
+/* ───────────── 13. PUBLIC ANDROID / COMPOSE BRIDGE ───────────── */
+window.OrbitGlobe = {
+  setEvents(x, src) { if (src) source = src; return setEvents(x) },
+  setSource(s) { source = s; setStatus() },
+  setFilter(types) {
+    filter = new Set((types || []).map(t => String(t).toLowerCase()))
+    if (filter.size === 0) Object.keys(TYPES).forEach(t => filter.add(t))
+    refreshOn(); renderChips(); renderFeed(); renderStats()
+  },
+  setViewMode(m) {
+    if (m === 'horizon' || m === 'globe') {
+      viewMode = m; $('modeLabel').textContent = m === 'horizon' ? 'Горизонт' : 'Глобус'
+      computeEarthLayout()
+    }
+  },
+  select(id) { selectEvent(id, true) },
+  clearSelection
+}
+
+/* ───────────── 14. RESIZE & ANIMATION LOOP ───────────── */
+function onResize() {
+  const w = innerWidth, h = innerHeight, dpr = DPR()
+  renderer.setPixelRatio(dpr); renderer.setSize(w, h)
+  camera.aspect = w / h; camera.updateProjectionMatrix()
+  for (const c of [torusComposer, bloomComposer, finalComposer]) { c.setPixelRatio(dpr); c.setSize(w, h) }
+  PX.value = dpr
+  computeEarthLayout()
+}
+window.addEventListener('resize', onResize)
+
+const t0 = performance.now()
+let lastFrame = t0 / 1000
+
+function frame() {
+  requestAnimationFrame(frame)
+  const now = performance.now(), t = now / 1000
+  const dt = Math.min(0.05, t - lastFrame); lastFrame = t
+  TIME.value = t
+
+  zoomOffset = Lerp(zoomOffset, zoomOffsetTarget, 0.08)
+  camera.position.z = BASE_Z + zoomOffset
+
+  sky.position.copy(camera.position)
+  sky.rotation.z += P.skySpin * dt
+  SKYFADE.value = smooth(0.15, 2.2, (now - t0) / 1000)
+
+  if (t > nextComet) { schedule(comets, t); nextComet = t + 7 + Math.random() * 8 }
+  if (t > nextMeteor) { schedule(meteors, t); nextMeteor = t + 3.5 + Math.random() * 7 }
+  for (const c of comets) c.update(t)
+  for (const m of meteors) m.update(t)
+
+  const rv = clamp((now - t0 - 200) / 2100, 0, 1), re = 1 - Math.pow(1 - rv, 3)
+  earthUniforms.uFade.value = re
+  markerFade.value = clamp((now - t0 - 1100) / 1100, 0, 1)
+  satFade.value = clamp((now - t0 - 1000) / 1200, 0, 1)
+  earthUniforms.uTime.value = t
+
+  earthR = Lerp(earthR, earthRTarget, 0.07)
+  earthBaseY = Lerp(earthBaseY, earthBaseYTarget, 0.07)
+  earthRoot.scale.setScalar(earthR)
+  earthRoot.position.y = earthBaseY - (1 - re) * 2.8
+
+  if (!interacting && !selected) yawTarget += 0.042 * dt
+  const k = 1 - Math.exp(-dt * 5.5)
+  yaw += (yawTarget - yaw) * k
+  tilt += (tiltTarget - tilt) * k
+  earthMesh.rotation.y = yaw
+  earthRoot.rotation.x = tilt
+
+  updateSats(t)
+  scene.updateMatrixWorld(true)
+
+  if (LOW) {
+    camera.layers.enableAll()
+    renderer.render(scene, camera)
+  } else {
+    camera.layers.set(LAYERS.TORUS_SCENE); torusComposer.render()
+    camera.layers.set(LAYERS.BLOOM_SCENE); bloomComposer.render()
+    camera.layers.set(LAYERS.ENTIRE_SCENE); finalComposer.render()
+  }
+
+  const ring = $('ring')
+  if (selected && !EMBED) {
+    const s = screenOf(selected)
+    if (s.facing > 0.04) {
+      ring.style.opacity = 1
+      ring.style.transform = `translate(${s.x}px,${s.y}px)`
+    } else {
+      ring.style.opacity = 0
+    }
+  }
+}
+frame()
+
+/* Initialize empty; Android supplies the current Room/API snapshot. */
+function boot() {
+  source = 'loading'
+  setEvents([])
+  toAndroid('onReady')
+}
+boot()
+</script>
+</body>
+</html>
+```
