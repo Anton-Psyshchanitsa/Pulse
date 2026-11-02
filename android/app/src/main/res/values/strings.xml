@@ -33,10 +33,10 @@
     <string name="timeline_subtitle">Recent events across monitored sources</string>
     <string name="timeline_empty">No events in this time range.</string>
     <string name="feed_loading">Loading events…</string>
-    <string name="feed_load_failed">Could not load events. Check your connection and retry.</string>
-    <string name="feed_offline_cached">Could not refresh. Showing saved events.</string>
-    <string name="feed_stale">Showing cached events. Data may be stale.</string>
-    <string name="feed_updated">Event feed refreshed from backend.</string>
+    <string name="feed_load_failed">Connection unavailable.</string>
+    <string name="feed_offline_cached">Offline. Showing saved events.</string>
+    <string name="feed_stale">Saved data may be out of date.</string>
+    <string name="feed_updated">Events updated.</string>
     <string name="feed_last_updated">Updated %1$s</string>
     <string name="feed_refresh">Refresh</string>
     <string name="orbit_page_load_failed">Could not load the offline globe. Restart the app and try again.</string>

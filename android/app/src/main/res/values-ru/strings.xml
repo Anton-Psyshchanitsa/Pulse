@@ -33,10 +33,10 @@
     <string name="timeline_subtitle">Недавние события из подключённых источников</string>
     <string name="timeline_empty">За этот период событий нет.</string>
     <string name="feed_loading">Загрузка событий…</string>
-    <string name="feed_load_failed">Не удалось загрузить события. Проверьте соединение и повторите попытку.</string>
-    <string name="feed_offline_cached">Не удалось обновить. Показаны сохранённые события.</string>
-    <string name="feed_stale">Показаны сохранённые события. Данные могут быть устаревшими.</string>
-    <string name="feed_updated">Лента событий обновлена с сервера.</string>
+    <string name="feed_load_failed">Нет подключения.</string>
+    <string name="feed_offline_cached">Офлайн. Показаны сохранённые события.</string>
+    <string name="feed_stale">Сохранённые данные могут быть устаревшими.</string>
+    <string name="feed_updated">События обновлены.</string>
     <string name="feed_last_updated">Обновлено %1$s</string>
     <string name="feed_refresh">Обновить</string>
     <string name="orbit_page_load_failed">Не удалось загрузить офлайн-глобус. Перезапустите приложение и попробуйте снова.</string>

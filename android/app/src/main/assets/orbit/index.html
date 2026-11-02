@@ -189,13 +189,7 @@
   #ring::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:1px solid rgba(255,217,160,.45);animation:ping 1.6s infinite}
   @keyframes ping{from{transform:scale(.72);opacity:1}to{transform:scale(1.55);opacity:0}}
 
-  /* OSIRIS Telemetry Watermark */
-  #telemetry{
-    position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:8;
-    writing-mode:vertical-rl;font-size:9.5px;letter-spacing:.28em;text-transform:uppercase;
-    color:rgba(255,217,160,.42);pointer-events:none;font-variant-numeric:tabular-nums;
-  }
-  .embed #telemetry,.embed #ring{display:none}
+  .embed #ring{display:none}
 
   @media (min-width:840px){
     #ui{padding:20px 26px}
@@ -268,7 +262,6 @@
 </div>
 
 <div id="ring"></div>
-<div id="telemetry">ORBITAL ALT 420 KM · INCL 51.6°</div>
 
 <script type="module">
 import * as THREE from 'three'
@@ -696,11 +689,6 @@ void main(){
   float fres = pow(1.0 - max(dot(N, V), 0.0), 2.85);
   float sunSide = smoothstep(-0.38, 0.55, ndl);
   col += vec3(0.24, 0.58, 1.0) * fres * (0.20 + 0.98 * sunSide) * 1.38;
-
-  // Golden/crimson sunset terminator band
-  float tq = ndl / 0.13;
-  float term = exp(-tq * tq);
-  col += vec3(1.0, 0.48, 0.18) * term * (0.25 + 0.85 * fres);
 
   gl_FragColor = vec4(col * uFade, 1.0);
 }`
