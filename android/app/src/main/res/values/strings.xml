@@ -11,7 +11,9 @@
     <string name="live_data_notice">Events supplied by the Pulse backend</string>
     <string name="map_live_label">PULSE EVENT MAP</string>
     <string name="map_canvas_description">Interactive world map with event markers. Open Timeline to browse events.</string>
-    <string name="map_attribution">© OpenStreetMap contributors</string>
+    <string name="map_detail_canvas_description">Map centered on the selected event with its location marker.</string>
+    <string name="back">Back</string>
+    <string name="map_attribution">© OpenStreetMap contributors · © OpenMapTiles · OpenFreeMap</string>
     <string name="map_legend_show">Legend</string>
     <string name="map_legend_hide">Hide legend</string>
     <string name="map_legend_title">Marker severity</string>

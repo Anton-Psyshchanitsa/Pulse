@@ -12,7 +12,6 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
@@ -33,12 +32,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import androidx.navigation.NavType
 import com.pulse.mobile.R
 import com.pulse.mobile.presentation.PulseViewModel
 import com.pulse.mobile.presentation.SettingsUiState
 import com.pulse.mobile.presentation.SettingsViewModel
 import com.pulse.mobile.ui.components.FeedStatus
-import com.pulse.mobile.ui.screens.EventDetailsSheet
+import com.pulse.mobile.ui.screens.EventDetailScreen
 import com.pulse.mobile.ui.screens.EventTimelineScreen
 import com.pulse.mobile.ui.screens.MapExplorerScreen
 import com.pulse.mobile.ui.screens.SettingsScreen
@@ -80,6 +81,15 @@ fun PulseApp(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+    val isEventDetail = currentDestination?.route == EVENT_DETAIL_ROUTE
+    val openEvent: (Long) -> Unit = { eventId ->
+        uiState.events.firstOrNull { it.id == eventId }?.let { event ->
+            viewModel.selectEvent(event)
+            navController.navigate("event/$eventId") {
+                launchSingleTop = true
+            }
+        }
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -89,7 +99,7 @@ fun PulseApp(
             val useNavigationRail = maxWidth >= 600.dp
             Scaffold(
                 bottomBar = {
-                    if (!useNavigationRail) {
+                    if (!useNavigationRail && !isEventDetail) {
                         NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                             PulseDestination.entries.forEach { destination ->
                                 val selected = currentDestination
@@ -116,7 +126,7 @@ fun PulseApp(
                         .fillMaxSize()
                         .padding(innerPadding)
                 ) {
-                    if (useNavigationRail) {
+                    if (useNavigationRail && !isEventDetail) {
                         NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
                             PulseDestination.entries.forEach { destination ->
                                 val selected = currentDestination
@@ -152,11 +162,7 @@ fun PulseApp(
                                 MapExplorerScreen(
                                     events = visibleEvents,
                                     source = orbitSource,
-                                    onEventOpen = { eventId ->
-                                        uiState.events.firstOrNull { it.id == eventId }?.let {
-                                            viewModel.selectEvent(it)
-                                        }
-                                    },
+                                    onEventOpen = openEvent,
                                     onSelectionCleared = { viewModel.selectEvent(null) }
                                 )
                             }
@@ -169,7 +175,7 @@ fun PulseApp(
                                     onCategorySelected = viewModel::selectCategory,
                                     onTimeRangeSelected = viewModel::selectTimeRange,
                                     onQueryChanged = viewModel::updateQuery,
-                                    onEventSelected = viewModel::selectEvent
+                                    onEventSelected = { event -> openEvent(event.id) }
                                 )
                             }
                             composable(PulseDestination.SETTINGS.route) {
@@ -181,22 +187,35 @@ fun PulseApp(
                                     onCriticalAlertsOnlyChanged = settingsViewModel::setCriticalAlertsOnly
                                 )
                             }
+                            composable(
+                                route = EVENT_DETAIL_ROUTE,
+                                arguments = listOf(navArgument(EVENT_DETAIL_ARGUMENT) {
+                                    type = NavType.LongType
+                                })
+                            ) { detailEntry ->
+                                val eventId = detailEntry.arguments
+                                    ?.getLong(EVENT_DETAIL_ARGUMENT)
+                                val event = uiState.events.firstOrNull { it.id == eventId }
+                                if (event != null) {
+                                    EventDetailScreen(
+                                        event = event,
+                                        onBack = {
+                                            viewModel.selectEvent(null)
+                                            navController.popBackStack()
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
-                }
-            }
-
-            uiState.selectedEvent?.let { event ->
-                ModalBottomSheet(
-                    onDismissRequest = { viewModel.selectEvent(null) },
-                    containerColor = MaterialTheme.colorScheme.surface
-                ) {
-                    EventDetailsSheet(event = event)
                 }
             }
         }
     }
 }
+
+private const val EVENT_DETAIL_ARGUMENT = "eventId"
+private const val EVENT_DETAIL_ROUTE = "event/{$EVENT_DETAIL_ARGUMENT}"
 
 private fun androidx.navigation.NavHostController.navigateTo(route: String) {
     navigate(route) {

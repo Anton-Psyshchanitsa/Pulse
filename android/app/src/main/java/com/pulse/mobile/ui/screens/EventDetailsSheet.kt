@@ -27,9 +27,12 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun EventDetailsSheet(event: PulseEvent) {
+fun EventDetailsSheet(
+    event: PulseEvent,
+    modifier: Modifier = Modifier
+) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 24.dp)
             .padding(bottom = 32.dp)

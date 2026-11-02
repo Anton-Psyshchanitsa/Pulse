@@ -1009,6 +1009,91 @@ function ll2v(lat, lon, r) {
   return new THREE.Vector3(-r * Math.cos(phi) * Math.cos(lt), r * Math.sin(lt), r * Math.sin(phi) * Math.cos(lt))
 }
 
+const cityLabels = new THREE.Group()
+cityLabels.visible = false
+earthMesh.add(cityLabels)
+
+function cityLabelSprite(name, lat, lon) {
+  const labelCanvas = document.createElement('canvas')
+  labelCanvas.width = 256; labelCanvas.height = 64
+  const ctx = labelCanvas.getContext('2d')
+  ctx.font = '600 27px system-ui, sans-serif'
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  const label = name.length > 22 ? `${name.slice(0, 20)}…` : name
+  ctx.fillStyle = 'rgba(3, 10, 25, 0.78)'
+  ctx.fillRect(4, 5, 248, 54)
+  ctx.fillStyle = '#fff3b0'; ctx.fillText(label, 128, 32, 232)
+  const texture = new THREE.CanvasTexture(labelCanvas)
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: texture, transparent: true, depthTest: true, depthWrite: false
+  }))
+  sprite.position.copy(ll2v(lat, lon, 1.025))
+  sprite.scale.set(0.22, 0.055, 1)
+  return sprite
+}
+
+async function loadNaturalEarthOverlays() {
+  const [countriesResponse, citiesResponse] = await Promise.all([
+    fetch('./data/natural_earth_country_boundaries.geojson'),
+    fetch('./data/natural_earth_major_cities.geojson')
+  ])
+  if (!countriesResponse.ok || !citiesResponse.ok) {
+    throw new Error('Bundled Natural Earth geography is unavailable')
+  }
+  const [countries, cities] = await Promise.all([
+    countriesResponse.json(), citiesResponse.json()
+  ])
+  const boundaryPositions = []
+  for (const feature of countries.features || []) {
+    const lines = feature.geometry?.type === 'MultiLineString'
+      ? feature.geometry.coordinates : []
+    for (const line of lines) {
+      for (let i = 1; i < line.length; i++) {
+        const [lonA, latA] = line[i - 1], [lonB, latB] = line[i]
+        // Avoid drawing a spurious chord where a ring crosses the antimeridian.
+        if (Math.abs(lonB - lonA) > 180) continue
+        const a = ll2v(latA, lonA, 1.003), b = ll2v(latB, lonB, 1.003)
+        boundaryPositions.push(a.x, a.y, a.z, b.x, b.y, b.z)
+      }
+    }
+  }
+  if (boundaryPositions.length) {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(boundaryPositions, 3))
+    const boundaries = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({
+      color: '#73cfff', transparent: true, opacity: 0.55,
+      depthTest: true, depthWrite: false
+    }))
+    boundaries.renderOrder = 11
+    boundaries.layers.set(LAYERS.ENTIRE_SCENE)
+    earthMesh.add(boundaries)
+  }
+
+  const cityPositions = []
+  ;(cities.features || []).forEach((feature, index) => {
+    const [lon, lat] = feature.geometry?.coordinates || []
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return
+    const point = ll2v(lat, lon, 1.009)
+    cityPositions.push(point.x, point.y, point.z)
+    if (index < 35 && feature.properties?.name) {
+      cityLabels.add(cityLabelSprite(feature.properties.name, lat, lon))
+    }
+  })
+  if (cityPositions.length) {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(cityPositions, 3))
+    const cityPoints = new THREE.Points(geometry, new THREE.PointsMaterial({
+      color: '#ffcf2a', size: 0.018, sizeAttenuation: true,
+      transparent: true, opacity: 0.95, depthTest: true, depthWrite: false
+    }))
+    cityPoints.renderOrder = 12
+    cityPoints.layers.set(LAYERS.ENTIRE_SCENE)
+    earthMesh.add(cityPoints)
+  }
+}
+
+loadNaturalEarthOverlays().catch(error => console.warn('Could not load bundled geography:', error))
+
 // Golden-angle spiral deconfliction so overlapping events in dense clusters stay distinct & clickable
 function deconflictCoordinates(evList) {
   const buckets = new Map()
@@ -1401,6 +1486,7 @@ function frame() {
 
   zoomOffset = Lerp(zoomOffset, zoomOffsetTarget, 0.08)
   camera.position.z = BASE_Z + zoomOffset
+  cityLabels.visible = camera.position.z < 12.5
 
   sky.position.copy(camera.position)
   sky.rotation.z += P.skySpin * dt

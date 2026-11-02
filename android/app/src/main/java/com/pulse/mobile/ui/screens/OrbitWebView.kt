@@ -214,7 +214,12 @@ private class OrbitJavascriptBridge {
 
     @JavascriptInterface
     fun onEventSelected(eventId: String) {
-        if (eventId.isBlank()) mainHandler.post { onSelectionCleared?.invoke() }
+        val id = eventId.toLongOrNull()
+        if (id == null) {
+            mainHandler.post { onSelectionCleared?.invoke() }
+        } else {
+            mainHandler.post { onEventOpen?.invoke(id) }
+        }
     }
 }
 

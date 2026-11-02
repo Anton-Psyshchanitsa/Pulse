@@ -24,3 +24,9 @@ internal object OpenStreetMapStyle {
         }
     """
 }
+
+internal object OpenFreeMapStyle {
+    const val URI = "https://tiles.openfreemap.org/styles/liberty"
+    const val ATTRIBUTION =
+        "© OpenStreetMap contributors · OpenFreeMap · © OpenMapTiles"
+}
