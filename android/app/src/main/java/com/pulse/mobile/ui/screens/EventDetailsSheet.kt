@@ -56,9 +56,7 @@ fun EventDetailsSheet(
         }
         DetailRow(
             label = stringResource(R.string.detail_location),
-            value = listOf(event.region, event.country)
-                .filter(String::isNotBlank)
-                .joinToString(", ")
+            value = event.country
         )
         DetailRow(
             label = stringResource(R.string.detail_time),

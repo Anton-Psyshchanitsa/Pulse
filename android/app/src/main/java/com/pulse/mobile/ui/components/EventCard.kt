@@ -64,7 +64,7 @@ fun EventCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = listOf(event.region, event.country).filter(String::isNotBlank).joinToString(", "),
+                    text = event.country,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

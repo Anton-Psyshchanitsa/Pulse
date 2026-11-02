@@ -21,10 +21,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import android.util.Log
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -35,6 +38,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.NavType
 import com.pulse.mobile.R
+import com.pulse.mobile.domain.model.OfflinePlaceResolver
 import com.pulse.mobile.presentation.PulseViewModel
 import com.pulse.mobile.presentation.SettingsUiState
 import com.pulse.mobile.presentation.SettingsViewModel
@@ -43,6 +47,8 @@ import com.pulse.mobile.ui.screens.EventDetailScreen
 import com.pulse.mobile.ui.screens.EventTimelineScreen
 import com.pulse.mobile.ui.screens.MapExplorerScreen
 import com.pulse.mobile.ui.screens.SettingsScreen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private enum class PulseDestination(
     val route: String,
@@ -62,13 +68,39 @@ fun PulseApp(
     settingsState: SettingsUiState
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val placeResolver by produceState<OfflinePlaceResolver?>(null, context) {
+        value = withContext(Dispatchers.IO) {
+            try {
+                OfflinePlaceResolver.fromAssets(context.assets)
+            } catch (error: Exception) {
+                Log.e("PulseApp", "Failed to load offline place data", error)
+                null
+            }
+        }
+    }
+    val locatedEvents by produceState(uiState.events, uiState.events, placeResolver) {
+        val events = uiState.events
+        val resolver = placeResolver
+        value = withContext(Dispatchers.Default) {
+            events.map { event ->
+                val location = resolver?.displayPlace(
+                    event.latitude,
+                    event.longitude,
+                    event.country
+                )
+                if (location.isNullOrBlank() || location == event.country) event
+                else event.copy(country = location)
+            }
+        }
+    }
     val visibleEvents = remember(
-        uiState.events,
+        locatedEvents,
         uiState.category,
         uiState.timeRange,
         uiState.query
     ) {
-        viewModel.filteredEvents(uiState)
+        viewModel.filteredEvents(uiState.copy(events = locatedEvents))
     }
     val orbitSource = when {
         uiState.error -> if (uiState.events.isNotEmpty()) "cache" else "error"
@@ -83,7 +115,7 @@ fun PulseApp(
     val currentDestination = backStackEntry?.destination
     val isEventDetail = currentDestination?.route == EVENT_DETAIL_ROUTE
     val openEvent: (Long) -> Unit = { eventId ->
-        uiState.events.firstOrNull { it.id == eventId }?.let { event ->
+        locatedEvents.firstOrNull { it.id == eventId }?.let { event ->
             viewModel.selectEvent(event)
             navController.navigate("event/$eventId") {
                 launchSingleTop = true
@@ -195,7 +227,7 @@ fun PulseApp(
                             ) { detailEntry ->
                                 val eventId = detailEntry.arguments
                                     ?.getLong(EVENT_DETAIL_ARGUMENT)
-                                val event = uiState.events.firstOrNull { it.id == eventId }
+                                val event = locatedEvents.firstOrNull { it.id == eventId }
                                 if (event != null) {
                                     EventDetailScreen(
                                         event = event,

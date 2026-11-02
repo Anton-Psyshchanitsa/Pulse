@@ -271,6 +271,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { GammaCorrectionShader } from 'three/addons/shaders/GammaCorrectionShader.js'
 import { CopyShader } from 'three/addons/shaders/CopyShader.js'
+import { createRotationPause } from './rotation-pause.js'
 
 /* ───────────── 1. CONFIG & HELPERS ───────────── */
 const params = new URLSearchParams(location.search)
@@ -989,7 +990,7 @@ function normalize(raw) {
     severity: clamp(Math.round(Number(sev)) || 1, 1, 4),
     lat: clamp(lat, -89.5, 89.5),
     lon: ((lon + 540) % 360) - 180,
-    place: raw.place || [raw.city, raw.region, raw.country].filter(Boolean).join(', ') || raw.location || `${lat.toFixed(1)}°, ${lon.toFixed(1)}°`,
+    place: raw.country || 'International waters',
     description: raw.description || '',
     source: raw.source || '',
     timestamp: Number(ts)
@@ -1186,6 +1187,7 @@ let markers = null, pillars = null
 /* ───────────── 10. STATE, UI & INTERACTION ───────────── */
 let events = [], byId = new Map(), filter = new Set(Object.keys(TYPES)), selected = null, source = 'loading'
 let yaw = 0.6, yawTarget = 0.6, tilt = 0.26, tiltTarget = 0.26, interacting = false
+const rotationPause = createRotationPause(3000)
 const $ = id => document.getElementById(id)
 const toAndroid = (fn, ...a) => {
   const bridge = window.Android
@@ -1267,7 +1269,7 @@ function renderChips() {
     filter.has(k) ? filter.delete(k) : filter.add(k)
     if (filter.size === 0) Object.keys(TYPES).forEach(t => filter.add(t))
     refreshOn(); renderChips(); renderFeed(); renderStats()
-    if (selected && !filter.has(selected.type)) clearSelection()
+    if (selected && !filter.has(selected.type)) clearSelection(false)
   })
 }
 
@@ -1303,7 +1305,7 @@ function setEvents(input) {
   const previousCount = events.length
   events = (arr || []).map(normalize).filter(Boolean)
   byId = new Map(events.map(e => [String(e.id), e]))
-  if (selected && !byId.has(String(selected.id))) clearSelection()
+  if (selected && !byId.has(String(selected.id))) clearSelection(false)
   buildMarkers(); refreshOn(); renderChips(); renderStats(); renderFeed(); setStatus()
   if (previousCount === 0 && events.length > 0) {
     const firstEvent = [...events].sort((a, b) => b.severity - a.severity || b.timestamp - a.timestamp)[0]
@@ -1327,6 +1329,7 @@ function flyTo(e) {
 
 function selectEvent(id, fly = true) {
   const e = byId.get(String(id)); if (!e) return
+  rotationPause.selectionOpened()
   selected = e
   const t = TYPES[e.type]
   const cosT = Math.cos(4.2 * Math.PI / 180)
@@ -1340,7 +1343,7 @@ function selectEvent(id, fly = true) {
     <span class="badge"><i></i>${t.label}</span>
     <h2>${esc(e.title)}</h2>
     ${e.description && e.description !== e.title ? `<p class="meta">${esc(e.description)}</p>` : ''}
-    <div class="meta">${esc(e.place)} · ${timeAgo(e.timestamp)}</div>
+    <div class="meta"><span class="place">${esc(e.place)}</span> · ${timeAgo(e.timestamp)}</div>
     <div class="meta">${e.lat.toFixed(3)}°, ${e.lon.toFixed(3)}°${e.source ? ` · ${esc(e.source)}` : ''}</div>
     <div class="sev">${[1, 2, 3, 4].map(i => `<s class="${i <= e.severity ? 'on' : ''}"></s>`).join('')}<span style="margin-left:6px">${SEV_LABEL[e.severity]} важность</span></div>
     ${near.length ? `<div class="nearh">В этом кластере ещё ${near.length}</div><div class="near">${near.map(o => `<button data-id="${esc(o.id)}" style="--c:${TYPES[o.type].color}"><i></i>${esc(o.title)}</button>`).join('')}</div>` : ''}
@@ -1349,7 +1352,7 @@ function selectEvent(id, fly = true) {
       <button class="recenter">Фокус на точке</button>
     </div>`
   card.classList.add('show'); document.body.classList.add('has-sel')
-  card.querySelector('.close').onclick = clearSelection
+  card.querySelector('.close').onclick = () => clearSelection()
   card.querySelector('.open').onclick = () => toAndroid('onEventOpen', e.id)
   card.querySelector('.recenter').onclick = () => flyTo(e)
   card.querySelectorAll('.near button').forEach(b => b.onclick = () => selectEvent(b.dataset.id))
@@ -1357,9 +1360,10 @@ function selectEvent(id, fly = true) {
   toAndroid('onEventSelected', e.id)
 }
 
-function clearSelection() {
+function clearSelection(startResumeDelay = true) {
   selected = null
-  tiltTarget = viewMode === 'horizon' ? 0.26 : 0.18
+  if (startResumeDelay) rotationPause.selectionClosed()
+  else rotationPause.selectionCleared()
   $('card').classList.remove('show'); document.body.classList.remove('has-sel')
   $('ring').style.opacity = 0
   toAndroid('onEventSelected', '')
@@ -1432,12 +1436,14 @@ window.addEventListener('pointermove', e => {
   if (!drag) return
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y
   drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy)
+  if (dx !== 0 || dy !== 0) rotationPause.globeMoved()
   yawTarget += dx * 0.0042
   tiltTarget = clamp(tiltTarget + dy * 0.0036, -1.35, 1.35)
 })
 window.addEventListener('pointerup', e => {
   if (!drag) return
   const d = drag; drag = null; interacting = false
+  if (d.moved >= 8) rotationPause.globeMoved()
   if (d.moved < 8 && performance.now() - d.t < 550) pick(e.clientX, e.clientY)
 })
 window.addEventListener('pointercancel', () => { drag = null; interacting = false })
@@ -1508,7 +1514,7 @@ function frame() {
   earthRoot.scale.setScalar(earthR)
   earthRoot.position.y = earthBaseY - (1 - re) * 2.8
 
-  if (!interacting && !selected) yawTarget += 0.042 * dt
+  if (!interacting && !selected && !rotationPause.isPaused()) yawTarget += 0.042 * dt
   const k = 1 - Math.exp(-dt * 5.5)
   yaw += (yawTarget - yaw) * k
   tilt += (tiltTarget - tilt) * k

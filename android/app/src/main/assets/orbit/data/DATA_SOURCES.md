@@ -13,3 +13,14 @@ places with a Natural Earth `pop_max` estimate of at least 1,000,000 people;
 the globe labels the 35 largest entries to limit clutter. These generalized
 boundaries and population estimates are illustrative, may be incomplete or
 out of date, and are not an authoritative political or demographic reference.
+
+The Android client uses the bundled country boundaries offline to fill in
+missing event-country labels from event coordinates. Existing country values
+from the event feed take precedence. Coordinates that do not fall inside a
+bundled country boundary are labeled "International waters"; this fallback is
+for display, not a geopolitical determination.
+
+When a bundled major populated place is within 50 km of an event and its
+country matches, the client displays that place and country. The Natural Earth
+places dataset is generalized and limited to major cities, so smaller nearby
+settlements are not guaranteed to appear; otherwise the country alone is shown.

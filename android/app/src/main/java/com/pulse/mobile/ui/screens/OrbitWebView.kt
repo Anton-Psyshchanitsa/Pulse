@@ -223,13 +223,10 @@ private class OrbitJavascriptBridge {
     }
 }
 
-private fun createEventUpdateScript(events: List<PulseEvent>, source: String): String {
+internal fun createEventUpdateScript(events: List<PulseEvent>, source: String): String {
     val payload = JsonArray()
     events.forEach { event ->
         if (!event.latitude.isFinite() || !event.longitude.isFinite()) return@forEach
-        val place = listOf(event.region, event.country)
-            .filter(String::isNotBlank)
-            .joinToString(", ")
         payload.add(JsonObject().apply {
             addProperty("id", event.id.toString())
             addProperty("type", event.type.name)
@@ -238,8 +235,7 @@ private fun createEventUpdateScript(events: List<PulseEvent>, source: String): S
             addProperty("description", event.description)
             addProperty("latitude", event.latitude)
             addProperty("longitude", event.longitude)
-            addProperty("place", place)
-            addProperty("region", event.region)
+            addProperty("place", event.country)
             addProperty("country", event.country)
             addProperty("source", event.source)
             addProperty("timestamp", event.timestamp.toEpochMilli())
