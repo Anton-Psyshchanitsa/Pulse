@@ -1,22 +1,41 @@
 package com.pulse.mobile.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pulse.mobile.R
 import com.pulse.mobile.domain.model.EventSeverity
@@ -27,65 +46,182 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 @Composable
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 fun EventDetailsSheet(
     event: PulseEvent,
+    nearbyEvents: List<PulseEvent>,
+    onEventSelected: (Long) -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
+    var showNearbyEvents by remember { mutableStateOf(false) }
+    val accent = severityColor(event.severity)
+    Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp)
-            .padding(bottom = 32.dp)
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .heightIn(max = 410.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = Color(0xF20B1020),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.62f)),
+        shadowElevation = 14.dp
     ) {
-        Text(
-            text = event.title,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DetailPill(
-                label = severityLabel(event.severity),
-                color = severityColor(event.severity)
-            )
-            DetailPill(
-                label = eventTypeLabel(event.type),
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-        DetailRow(
-            label = stringResource(R.string.detail_location),
-            value = event.country
-        )
-        DetailRow(
-            label = stringResource(R.string.detail_time),
-            value = DateTimeFormatter.ofPattern("dd MMM yyyy · HH:mm 'UTC'")
-                .withZone(ZoneOffset.UTC)
-                .format(event.timestamp)
-        )
-        DetailRow(
-            label = stringResource(R.string.detail_source),
-            value = event.source
-        )
-        Text(
-            text = event.description,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = stringResource(R.string.coordinates, event.latitude, event.longitude),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        val uriHandler = LocalUriHandler.current
-        event.sourceUrl
-            ?.takeIf { it.startsWith("https://", ignoreCase = true) }
-            ?.let { sourceUrl ->
-                OutlinedButton(onClick = { uriHandler.openUri(sourceUrl) }) {
-                    Text(stringResource(R.string.open_source))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                EventPill(eventTypeLabel(event.type), accent)
+                EventPill(severityLabel(event.severity), accent)
+                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = stringResource(R.string.back),
+                        tint = Color.White
+                    )
                 }
             }
+            Text(
+                text = event.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+            if (event.description.isNotBlank() && event.description != event.title) {
+                Text(
+                    text = event.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFFBEC6D7),
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text(
+                text = "${event.country} · ${reportedAt(event)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFFD8DDE8)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(4) { index ->
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(4.dp),
+                        shape = RoundedCornerShape(4.dp),
+                        color = if (index <= event.severity.ordinal) {
+                            accent
+                        } else {
+                            Color(0xFF42495A)
+                        }
+                    ) {}
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "${stringResource(R.string.detail_source)}: ${event.source}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color(0xFF9BA5B8),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                event.sourceUrl
+                    ?.takeIf { it.startsWith("https://", ignoreCase = true) }
+                    ?.let { sourceUrl ->
+                        val uriHandler = LocalUriHandler.current
+                        Text(
+                            text = stringResource(R.string.open_source),
+                            modifier = Modifier.clickable { uriHandler.openUri(sourceUrl) },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = accent
+                        )
+                    }
+            }
+            if (nearbyEvents.isNotEmpty()) {
+                HorizontalDivider(color = Color(0x334A5365))
+                OutlinedButton(
+                    onClick = { showNearbyEvents = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.45f))
+                ) {
+                    Text(
+                        text = stringResource(R.string.nearby_events_count, nearbyEvents.size),
+                        color = Color.White
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.map_attribution),
+                style = MaterialTheme.typography.labelSmall,
+                color = Color(0xFF8791A4)
+            )
+        }
+    }
+
+    if (showNearbyEvents) {
+        ModalBottomSheet(onDismissRequest = { showNearbyEvents = false }) {
+            Text(
+                text = stringResource(R.string.nearby_events_title),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 520.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                nearbyEvents.forEach { nearby ->
+                    ListItem(
+                        modifier = Modifier.clickable {
+                            showNearbyEvents = false
+                            onEventSelected(nearby.id)
+                        },
+                        headlineContent = {
+                            Text(nearby.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        },
+                        supportingContent = {
+                            Text("${nearby.country} · ${eventTypeLabel(nearby.type)}")
+                        },
+                        trailingContent = {
+                            Text(
+                                severityLabel(nearby.severity),
+                                color = severityColor(nearby.severity),
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EventPill(label: String, color: Color) {
+    Surface(
+        shape = RoundedCornerShape(100.dp),
+        color = color.copy(alpha = 0.16f),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.38f))
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+            color = color,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 
@@ -109,33 +245,7 @@ private fun eventTypeLabel(type: EventType): String = when (type) {
     EventType.OTHER -> stringResource(R.string.type_other)
 }
 
-@Composable
-private fun DetailPill(label: String, color: androidx.compose.ui.graphics.Color) {
-    Surface(
-        shape = RoundedCornerShape(100.dp),
-        color = color.copy(alpha = 0.18f)
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-            color = color,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold
-        )
-    }
-}
-
-@Composable
-private fun DetailRow(label: String, value: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value.ifBlank { stringResource(R.string.value_unavailable) },
-            style = MaterialTheme.typography.bodyLarge
-        )
-    }
-}
+private fun reportedAt(event: PulseEvent): String =
+    DateTimeFormatter.ofPattern("dd MMM yyyy · HH:mm 'UTC'")
+        .withZone(ZoneOffset.UTC)
+        .format(event.timestamp)

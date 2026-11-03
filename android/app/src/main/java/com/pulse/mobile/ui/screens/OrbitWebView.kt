@@ -39,6 +39,9 @@ import java.io.ByteArrayInputStream
 fun OrbitWebView(
     events: List<PulseEvent>,
     source: String,
+    focusedEventId: Long?,
+    returnToken: Int,
+    detailVisible: Boolean,
     onEventOpen: (Long) -> Unit,
     onSelectionCleared: () -> Unit,
     modifier: Modifier = Modifier
@@ -62,6 +65,18 @@ fun OrbitWebView(
     val isPageReady = pageReady.value
     val hasLoadFailed = loadFailed.value
     val expectedEventCount = events.count { it.latitude.isFinite() && it.longitude.isFinite() }
+
+    LaunchedEffect(focusedEventId, returnToken, detailVisible, isPageReady) {
+        val webView = webViewState.value ?: return@LaunchedEffect
+        if (!isPageReady || hasLoadFailed) return@LaunchedEffect
+        val focusId = Gson().toJson(focusedEventId?.toString())
+        val resumeAfterDetail = returnToken > 0 && !detailVisible
+        webView.evaluateJavascript(
+            "window.OrbitGlobe.restoreFocus($focusId);" +
+                "if ($resumeAfterDetail) window.OrbitGlobe.resumeAfterDetail();",
+            null
+        )
+    }
 
     LaunchedEffect(updateScript, isPageReady, hasLoadFailed) {
         val webView = webViewState.value ?: return@LaunchedEffect

@@ -1331,31 +1331,8 @@ function selectEvent(id, fly = true) {
   const e = byId.get(String(id)); if (!e) return
   rotationPause.selectionOpened()
   selected = e
-  const t = TYPES[e.type]
-  const cosT = Math.cos(4.2 * Math.PI / 180)
-  const near = events.filter(o => o !== e && filter.has(o.type) && o.local.dot(e.local) / 1.008016 > cosT)
-    .sort((a, b) => b.severity - a.severity).slice(0, 6)
-
-  const card = $('card')
-  card.style.setProperty('--c', t.color)
-  card.innerHTML = `
-    <button class="close" aria-label="Закрыть карточку">×</button>
-    <span class="badge"><i></i>${t.label}</span>
-    <h2>${esc(e.title)}</h2>
-    ${e.description && e.description !== e.title ? `<p class="meta">${esc(e.description)}</p>` : ''}
-    <div class="meta"><span class="place">${esc(e.place)}</span> · ${timeAgo(e.timestamp)}</div>
-    <div class="meta">${e.lat.toFixed(3)}°, ${e.lon.toFixed(3)}°${e.source ? ` · ${esc(e.source)}` : ''}</div>
-    <div class="sev">${[1, 2, 3, 4].map(i => `<s class="${i <= e.severity ? 'on' : ''}"></s>`).join('')}<span style="margin-left:6px">${SEV_LABEL[e.severity]} важность</span></div>
-    ${near.length ? `<div class="nearh">В этом кластере ещё ${near.length}</div><div class="near">${near.map(o => `<button data-id="${esc(o.id)}" style="--c:${TYPES[o.type].color}"><i></i>${esc(o.title)}</button>`).join('')}</div>` : ''}
-    <div class="actions">
-      <button class="open">Подробнее →</button>
-      <button class="recenter">Фокус на точке</button>
-    </div>`
-  card.classList.add('show'); document.body.classList.add('has-sel')
-  card.querySelector('.close').onclick = () => clearSelection()
-  card.querySelector('.open').onclick = () => toAndroid('onEventOpen', e.id)
-  card.querySelector('.recenter').onclick = () => flyTo(e)
-  card.querySelectorAll('.near button').forEach(b => b.onclick = () => selectEvent(b.dataset.id))
+  $('card').classList.remove('show')
+  document.body.classList.remove('has-sel')
   if (fly) flyTo(e)
   toAndroid('onEventSelected', e.id)
 }
@@ -1454,6 +1431,14 @@ window.addEventListener('wheel', e => {
 /* ───────────── 13. PUBLIC ANDROID / COMPOSE BRIDGE ───────────── */
 window.OrbitGlobe = {
   setEvents(x, src) { if (src) source = src; return setEvents(x) },
+  restoreFocus(id) {
+    const event = id == null ? null : byId.get(String(id))
+    if (!event) return
+    selected = event
+    rotationPause.selectionOpened()
+    flyTo(event)
+  },
+  resumeAfterDetail() { rotationPause.selectionClosed() },
   setSource(s) { source = s; setStatus() },
   setFilter(types) {
     filter = new Set((types || []).map(t => String(t).toLowerCase()))

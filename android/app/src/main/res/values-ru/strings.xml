@@ -68,6 +68,8 @@
     <string name="open_source">Открыть источник</string>
     <string name="coordinates">%1$.3f, %2$.3f</string>
     <string name="value_unavailable">Нет данных</string>
+    <string name="nearby_events_title">События поблизости</string>
+    <string name="nearby_events_count">События поблизости · %1$d</string>
     <string name="severity_low">НИЗКИЙ</string>
     <string name="severity_medium">СРЕДНИЙ</string>
     <string name="severity_high">ВЫСОКИЙ</string>

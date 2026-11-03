@@ -21,8 +21,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -35,10 +39,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
-import androidx.navigation.NavType
 import com.pulse.mobile.R
 import com.pulse.mobile.domain.model.OfflinePlaceResolver
+import com.pulse.mobile.domain.model.PulseEvent
 import com.pulse.mobile.presentation.PulseViewModel
 import com.pulse.mobile.presentation.SettingsUiState
 import com.pulse.mobile.presentation.SettingsViewModel
@@ -111,14 +114,19 @@ fun PulseApp(
         else -> "loading"
     }
     val navController = rememberNavController()
+    var focusedEventId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var globeReturnToken by rememberSaveable { mutableIntStateOf(0) }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val isEventDetail = currentDestination?.route == EVENT_DETAIL_ROUTE
     val openEvent: (Long) -> Unit = { eventId ->
         locatedEvents.firstOrNull { it.id == eventId }?.let { event ->
+            focusedEventId = eventId
             viewModel.selectEvent(event)
-            navController.navigate("event/$eventId") {
-                launchSingleTop = true
+            if (!isEventDetail) {
+                navController.navigate(EVENT_DETAIL_ROUTE) {
+                    launchSingleTop = true
+                }
             }
         }
     }
@@ -194,6 +202,9 @@ fun PulseApp(
                                 MapExplorerScreen(
                                     events = visibleEvents,
                                     source = orbitSource,
+                                    focusedEventId = focusedEventId,
+                                    returnToken = globeReturnToken,
+                                    detailVisible = isEventDetail,
                                     onEventOpen = openEvent,
                                     onSelectionCleared = { viewModel.selectEvent(null) }
                                 )
@@ -219,20 +230,17 @@ fun PulseApp(
                                     onCriticalAlertsOnlyChanged = settingsViewModel::setCriticalAlertsOnly
                                 )
                             }
-                            composable(
-                                route = EVENT_DETAIL_ROUTE,
-                                arguments = listOf(navArgument(EVENT_DETAIL_ARGUMENT) {
-                                    type = NavType.LongType
-                                })
-                            ) { detailEntry ->
-                                val eventId = detailEntry.arguments
-                                    ?.getLong(EVENT_DETAIL_ARGUMENT)
-                                val event = locatedEvents.firstOrNull { it.id == eventId }
+                            composable(route = EVENT_DETAIL_ROUTE) {
+                                val event = locatedEvents.firstOrNull { it.id == focusedEventId }
                                 if (event != null) {
+                                    val nearbyEvents = nearbyEvents(event, visibleEvents)
                                     EventDetailScreen(
                                         event = event,
+                                        nearbyEvents = nearbyEvents,
+                                        onEventSelected = openEvent,
                                         onBack = {
                                             viewModel.selectEvent(null)
+                                            globeReturnToken++
                                             navController.popBackStack()
                                         }
                                     )
@@ -246,8 +254,32 @@ fun PulseApp(
     }
 }
 
-private const val EVENT_DETAIL_ARGUMENT = "eventId"
-private const val EVENT_DETAIL_ROUTE = "event/{$EVENT_DETAIL_ARGUMENT}"
+private fun nearbyEvents(event: PulseEvent, events: List<PulseEvent>): List<PulseEvent> {
+    val eventLatitude = Math.toRadians(event.latitude)
+    val eventLongitude = Math.toRadians(event.longitude)
+    val minDot = kotlin.math.cos(Math.toRadians(4.2))
+    return events.asSequence()
+        .filter { it.id != event.id }
+        .filter { candidate ->
+            val latitude = Math.toRadians(candidate.latitude)
+            val longitude = Math.toRadians(candidate.longitude)
+            kotlin.math.sin(eventLatitude) * kotlin.math.sin(latitude) +
+                kotlin.math.cos(eventLatitude) * kotlin.math.cos(latitude) *
+                kotlin.math.cos(longitude - eventLongitude) > minDot
+        }
+        .sortedBy { candidate ->
+            val latitude = Math.toRadians(candidate.latitude)
+            val longitude = Math.toRadians(candidate.longitude)
+            1.0 - (
+                kotlin.math.sin(eventLatitude) * kotlin.math.sin(latitude) +
+                    kotlin.math.cos(eventLatitude) * kotlin.math.cos(latitude) *
+                    kotlin.math.cos(longitude - eventLongitude)
+                )
+        }
+        .toList()
+}
+
+private const val EVENT_DETAIL_ROUTE = "event"
 
 private fun androidx.navigation.NavHostController.navigateTo(route: String) {
     navigate(route) {
