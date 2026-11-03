@@ -206,7 +206,10 @@ fun PulseApp(
                                     returnToken = globeReturnToken,
                                     detailVisible = isEventDetail,
                                     onEventOpen = openEvent,
-                                    onSelectionCleared = { viewModel.selectEvent(null) }
+                                    onSelectionCleared = {
+                                        focusedEventId = null
+                                        viewModel.selectEvent(null)
+                                    }
                                 )
                             }
                             composable(PulseDestination.TIMELINE.route) {

@@ -70,6 +70,7 @@
     <string name="value_unavailable">Not available</string>
     <string name="nearby_events_title">Nearby events</string>
     <string name="nearby_events_count">Nearby events · %1$d</string>
+    <string name="search_nearby_events">Search title, place, or coordinates</string>
     <string name="severity_low">LOW</string>
     <string name="severity_medium">MEDIUM</string>
     <string name="severity_high">HIGH</string>

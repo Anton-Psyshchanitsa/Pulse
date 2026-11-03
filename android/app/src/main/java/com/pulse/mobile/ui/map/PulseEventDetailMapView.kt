@@ -35,10 +35,13 @@ import org.maplibre.geojson.Point
 
 private const val DETAIL_SOURCE_ID = "pulse-detail-event"
 private const val DETAIL_LAYER_ID = "pulse-detail-marker"
+private const val NEARBY_SOURCE_ID = "pulse-nearby-events"
+private const val NEARBY_LAYER_ID = "pulse-nearby-markers"
 
 @Composable
 fun PulseEventDetailMapView(
     event: PulseEvent,
+    nearbyEvents: List<PulseEvent>,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -57,6 +60,21 @@ fun PulseEventDetailMapView(
         )
     }
     val latestFeatureCollection by rememberUpdatedState(featureCollection)
+    val nearbyFeatureCollection = remember(nearbyEvents) {
+        FeatureCollection.fromFeatures(
+            nearbyEvents.map { nearby ->
+                Feature.fromGeometry(
+                    Point.fromLngLat(
+                        nearby.longitude.coerceIn(-180.0, 180.0),
+                        nearby.latitude.coerceIn(-85.0511, 85.0511)
+                    )
+                ).apply {
+                    addStringProperty("event_id", nearby.id.toString())
+                }
+            }.toTypedArray()
+        )
+    }
+    val latestNearbyFeatureCollection by rememberUpdatedState(nearbyFeatureCollection)
     val latestEvent by rememberUpdatedState(event)
     var mapLibreMap by remember { mutableStateOf<MapLibreMap?>(null) }
     var centeredEventId by remember { mutableStateOf<String?>(null) }
@@ -97,11 +115,23 @@ fun PulseEventDetailMapView(
                 getMapAsync { map ->
                     mapLibreMap = map
                     map.setStyle(Style.Builder().fromUri(OpenFreeMapStyle.URI)) { style ->
+                        style.addSource(
+                            GeoJsonSource(NEARBY_SOURCE_ID, latestNearbyFeatureCollection)
+                        )
+                        style.addLayer(
+                            CircleLayer(NEARBY_LAYER_ID, NEARBY_SOURCE_ID)
+                                .withProperties(
+                                    circleColor("#FFD36E"),
+                                    circleRadius(5f),
+                                    circleStrokeColor("#182033"),
+                                    circleStrokeWidth(1.5f)
+                                )
+                        )
                         style.addSource(GeoJsonSource(DETAIL_SOURCE_ID, latestFeatureCollection))
                         style.addLayer(
                             CircleLayer(DETAIL_LAYER_ID, DETAIL_SOURCE_ID)
                                 .withProperties(
-                                    circleColor("#F06464"),
+                                    circleColor(MapEventStyle.severityColor(latestEvent.severity)),
                                     circleRadius(9f),
                                     circleStrokeColor("#FFFFFF"),
                                     circleStrokeWidth(2.5f)
@@ -115,6 +145,8 @@ fun PulseEventDetailMapView(
         },
         update = {
             mapLibreMap?.let { map ->
+                map.style?.getSourceAs<GeoJsonSource>(NEARBY_SOURCE_ID)
+                    ?.setGeoJson(latestNearbyFeatureCollection)
                 map.style?.getSourceAs<GeoJsonSource>(DETAIL_SOURCE_ID)
                     ?.setGeoJson(latestFeatureCollection)
                 if (centeredEventId != event.sourceEventId) {

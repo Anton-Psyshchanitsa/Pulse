@@ -21,6 +21,7 @@ fun EventDetailScreen(
     Box(Modifier.fillMaxSize()) {
         PulseEventDetailMapView(
             event = event,
+            nearbyEvents = nearbyEvents,
             modifier = Modifier.fillMaxSize()
         )
         EventDetailsSheet(

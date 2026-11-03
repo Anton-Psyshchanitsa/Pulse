@@ -46,7 +46,7 @@ internal object MapEventStyle {
         EventSeverity.LOW -> "#58C6A9"
         EventSeverity.MEDIUM -> "#E6B85C"
         EventSeverity.HIGH -> "#F28A5C"
-        EventSeverity.CRITICAL -> "#F06464"
+        EventSeverity.CRITICAL -> "#B48BFF"
     }
 }
 

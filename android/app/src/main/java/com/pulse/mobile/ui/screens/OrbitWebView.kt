@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -34,6 +35,7 @@ import com.google.gson.JsonObject
 import com.pulse.mobile.R
 import com.pulse.mobile.domain.model.PulseEvent
 import java.io.ByteArrayInputStream
+import java.util.Locale
 
 @Composable
 fun OrbitWebView(
@@ -51,6 +53,7 @@ fun OrbitWebView(
     val loadFailed = remember { mutableStateOf(false) }
     val eventDeliveryFailed = remember { mutableStateOf(false) }
     val webViewState = remember { mutableStateOf<WebView?>(null) }
+    val handledReturnToken = remember { mutableIntStateOf(0) }
     val bridge = remember { OrbitJavascriptBridge() }
     bridge.onReady = { pageReady.value = true }
     bridge.onEventOpen = onEventOpen
@@ -62,27 +65,35 @@ fun OrbitWebView(
             .build()
     }
     val updateScript = remember(events, source) { createEventUpdateScript(events, source) }
+    val countryNames = remember {
+        Locale.getISOCountries().mapNotNull { countryCode ->
+            val countryLocale = Locale("", countryCode)
+            runCatching {
+                countryLocale.isO3Country to countryLocale.getDisplayCountry(Locale.getDefault())
+            }
+                .getOrNull()
+        }.toMap()
+    }
+    val countryNamesJson = remember(countryNames) { Gson().toJson(countryNames) }
     val isPageReady = pageReady.value
     val hasLoadFailed = loadFailed.value
     val expectedEventCount = events.count { it.latitude.isFinite() && it.longitude.isFinite() }
 
-    LaunchedEffect(focusedEventId, returnToken, detailVisible, isPageReady) {
+    LaunchedEffect(updateScript, countryNamesJson, focusedEventId, returnToken, detailVisible, isPageReady, hasLoadFailed) {
         val webView = webViewState.value ?: return@LaunchedEffect
         if (!isPageReady || hasLoadFailed) return@LaunchedEffect
         val focusId = Gson().toJson(focusedEventId?.toString())
-        val resumeAfterDetail = returnToken > 0 && !detailVisible
-        webView.evaluateJavascript(
+        val restoreOnReturn = returnToken > handledReturnToken.intValue && !detailVisible
+        if (restoreOnReturn) handledReturnToken.intValue = returnToken
+        val eventUpdate = updateScript.removeSuffix(";")
+        val script = "(() => {" +
+            "window.OrbitGlobe.setCountryNames(JSON.parse(${Gson().toJson(countryNamesJson)}));" +
+            "const deliveredCount = $eventUpdate;" +
             "window.OrbitGlobe.restoreFocus($focusId);" +
-                "if ($resumeAfterDetail) window.OrbitGlobe.resumeAfterDetail();",
-            null
-        )
-    }
-
-    LaunchedEffect(updateScript, isPageReady, hasLoadFailed) {
-        val webView = webViewState.value ?: return@LaunchedEffect
-        if (!isPageReady || hasLoadFailed) return@LaunchedEffect
-
-        webView.evaluateJavascript(updateScript) { result ->
+            "if ($restoreOnReturn) window.OrbitGlobe.resumeAfterDetail();" +
+            "return deliveredCount;" +
+            "})()"
+        webView.evaluateJavascript(script) { result ->
             val deliveredCount = result
                 ?.removeSurrounding("\"")
                 ?.toIntOrNull()
@@ -252,6 +263,7 @@ internal fun createEventUpdateScript(events: List<PulseEvent>, source: String): 
             addProperty("longitude", event.longitude)
             addProperty("place", event.country)
             addProperty("country", event.country)
+            addProperty("region", event.region)
             addProperty("source", event.source)
             addProperty("timestamp", event.timestamp.toEpochMilli())
         })

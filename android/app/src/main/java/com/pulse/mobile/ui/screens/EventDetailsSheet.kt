@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,6 +56,7 @@ fun EventDetailsSheet(
     modifier: Modifier = Modifier
 ) {
     var showNearbyEvents by remember { mutableStateOf(false) }
+    var nearbyQuery by remember { mutableStateOf("") }
     val accent = severityColor(event.severity)
     Surface(
         modifier = modifier
@@ -176,13 +178,30 @@ fun EventDetailsSheet(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
+            OutlinedTextField(
+                value = nearbyQuery,
+                onValueChange = { nearbyQuery = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                singleLine = true,
+                label = { Text(stringResource(R.string.search_nearby_events)) }
+            )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 520.dp)
                     .verticalScroll(rememberScrollState())
             ) {
-                nearbyEvents.forEach { nearby ->
+                nearbyEvents.filter { nearby ->
+                    val query = nearbyQuery.trim()
+                    query.isEmpty() ||
+                        nearby.title.contains(query, ignoreCase = true) ||
+                        nearby.country.contains(query, ignoreCase = true) ||
+                        nearby.source.contains(query, ignoreCase = true) ||
+                        nearby.latitude.toString().contains(query) ||
+                        nearby.longitude.toString().contains(query)
+                }.forEach { nearby ->
                     ListItem(
                         modifier = Modifier.clickable {
                             showNearbyEvents = false
@@ -192,7 +211,11 @@ fun EventDetailsSheet(
                             Text(nearby.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         },
                         supportingContent = {
-                            Text("${nearby.country} · ${eventTypeLabel(nearby.type)}")
+                            Text(
+                                "${nearby.country} · ${eventTypeLabel(nearby.type)} · " +
+                                    "${"%.3f".format(nearby.latitude)}, " +
+                                    "${"%.3f".format(nearby.longitude)} · ${reportedAt(nearby)}"
+                            )
                         },
                         trailingContent = {
                             Text(

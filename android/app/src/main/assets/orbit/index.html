@@ -89,6 +89,8 @@
     backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
     transition:border-color .2s,box-shadow .2s;
   }
+  #searchInput::-webkit-search-cancel-button,
+  #searchInput::-webkit-search-decoration{display:none;-webkit-appearance:none}
   #searchInput::placeholder{color:rgba(244,234,214,.45)}
   #searchInput:focus{border-color:var(--gold);box-shadow:0 0 18px rgba(255,207,42,.2)}
   .search-ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:12px;color:rgba(255,217,160,.6);pointer-events:none}
@@ -181,12 +183,12 @@
 
   /* Selection Target Reticle */
   #ring{
-    position:fixed;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;
+    position:fixed;left:0;top:0;width:38px;height:38px;margin:-19px 0 0 -19px;
     border-radius:50%;border:1.5px solid #fff3b0;
     box-shadow:0 0 18px rgba(255,217,160,.85),inset 0 0 12px rgba(255,217,160,.5);
     pointer-events:none;z-index:9;opacity:0;transition:opacity .22s;
   }
-  #ring::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:1px solid rgba(255,217,160,.45);animation:ping 1.6s infinite}
+  #ring::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:1px solid rgba(255,217,160,.45);animation:ping 1.6s infinite}
   @keyframes ping{from{transform:scale(.72);opacity:1}to{transform:scale(1.55);opacity:0}}
 
   .embed #ring{display:none}
@@ -221,7 +223,7 @@
       <div class="logo"></div>
       <div>
         <h1>ORBIT</h1>
-        <p id="subTitle">OSIRIS ORBITAL · МИРОВЫЕ СОБЫТИЯ</p>
+        <p id="subTitle">PULSE ORBITAL · МИРОВЫЕ СОБЫТИЯ</p>
       </div>
     </div>
     <div class="top-Right">
@@ -965,6 +967,8 @@ const TYPE_ALIAS = {
 }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 const SEV_LABEL = ['', 'Низкая', 'Средняя', 'Высокая', 'Критическая']
+const CRITICAL_COLOR = '#b48bff'
+const eventColor = event => event.severity === 4 ? CRITICAL_COLOR : TYPES[event.type].color
 
 function normalize(raw) {
   let type = String(raw.type || raw.category || 'other').toLowerCase()
@@ -991,6 +995,7 @@ function normalize(raw) {
     lat: clamp(lat, -89.5, 89.5),
     lon: ((lon + 540) % 360) - 180,
     place: raw.country || 'International waters',
+    region: raw.region || '',
     description: raw.description || '',
     source: raw.source || '',
     timestamp: Number(ts)
@@ -1013,6 +1018,10 @@ function ll2v(lat, lon, r) {
 const cityLabels = new THREE.Group()
 cityLabels.visible = false
 earthMesh.add(cityLabels)
+let geoSearchItems = []
+let countryDisplayNames = {}
+let selectedCountryOutline = null
+const IS_RUSSIAN = navigator.language.toLowerCase().startsWith('ru')
 
 function cityLabelSprite(name, lat, lon) {
   const labelCanvas = document.createElement('canvas')
@@ -1048,6 +1057,19 @@ async function loadNaturalEarthOverlays() {
   for (const feature of countries.features || []) {
     const lines = feature.geometry?.type === 'MultiLineString'
       ? feature.geometry.coordinates : []
+    const coordinates = lines.flat()
+    if (coordinates.length) {
+      const center = coordinates.reduce((sum, point) => {
+        sum.lat += point[1]; sum.lon += point[0]
+        return sum
+      }, { lat: 0, lon: 0 })
+      const iso3 = feature.properties?.iso3 || ''
+      geoSearchItems.push({
+        kind: 'country', id: iso3, name: feature.properties?.name || '',
+        lat: center.lat / coordinates.length, lon: center.lon / coordinates.length,
+        lines, iso3
+      })
+    }
     for (const line of lines) {
       for (let i = 1; i < line.length; i++) {
         const [lonA, latA] = line[i - 1], [lonB, latB] = line[i]
@@ -1074,6 +1096,11 @@ async function loadNaturalEarthOverlays() {
   ;(cities.features || []).forEach((feature, index) => {
     const [lon, lat] = feature.geometry?.coordinates || []
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return
+    const name = feature.properties?.name
+    if (name) geoSearchItems.push({
+      kind: 'city', id: `city:${index}`, name, lat, lon,
+      country: feature.properties?.country || ''
+    })
     const point = ll2v(lat, lon, 1.009)
     cityPositions.push(point.x, point.y, point.z)
     if (index < 35 && feature.properties?.name) {
@@ -1091,6 +1118,7 @@ async function loadNaturalEarthOverlays() {
     cityPoints.layers.set(LAYERS.ENTIRE_SCENE)
     earthMesh.add(cityPoints)
   }
+  if (searchInput.value.trim()) searchInput.dispatchEvent(new Event('input'))
 }
 
 loadNaturalEarthOverlays().catch(error => console.warn('Could not load bundled geography:', error))
@@ -1207,7 +1235,7 @@ function buildMarkers() {
   events.forEach((e, i) => {
     e.local = ll2v(e.renderLat, e.renderLon, 1.004)
     pos.set([e.local.x, e.local.y, e.local.z], i * 3)
-    const c = hexToVec3(TYPES[e.type].color)
+    const c = hexToVec3(eventColor(e))
     col.set([c.x, c.y, c.z], i * 3)
     size[i] = [10.5, 15, 20, 25.5][e.severity - 1] * (0.86 + 0.28 * rnd())
     const phase = rnd()
@@ -1273,6 +1301,81 @@ function renderChips() {
   })
 }
 
+function normalizedSearch(value) {
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase()
+}
+
+function localizedPlaceName(item) {
+  if (item.kind === 'country') return countryDisplayNames[item.iso3] || item.name
+  if (item.kind === 'city' && IS_RUSSIAN) return RUSSIAN_CITY_NAMES[item.name] || item.name
+  return item.name
+}
+
+const RUSSIAN_CITY_NAMES = {
+  'Tokyo': 'Токио', 'New York': 'Нью-Йорк', 'Mexico City': 'Мехико',
+  'Mumbai': 'Мумбаи', 'Sao Paulo': 'Сан-Паулу', 'Delhi': 'Дели',
+  'Shanghai': 'Шанхай', 'Kolkata': 'Калькутта', 'Dhaka': 'Дакка',
+  'Buenos Aires': 'Буэнос-Айрес', 'Los Angeles': 'Лос-Анджелес',
+  'Karachi': 'Карачи', 'Cairo': 'Каир', 'Rio de Janeiro': 'Рио-де-Жанейро',
+  'Osaka': 'Осака', 'Beijing': 'Пекин', 'Manila': 'Манила',
+  'Moscow': 'Москва', 'Istanbul': 'Стамбул', 'Paris': 'Париж',
+  'Seoul': 'Сеул', 'Lagos': 'Лагос', 'Jakarta': 'Джакарта',
+  'Chicago': 'Чикаго', 'Guangzhou': 'Гуанчжоу', 'London': 'Лондон',
+  'Lima': 'Лима', 'Tehran': 'Тегеран', 'Bogota': 'Богота',
+  'Shenzhen': 'Шэньчжэнь', 'Wuhan': 'Ухань', 'Hong Kong': 'Гонконг',
+  'Tianjin': 'Тяньцзинь', 'Chennai': 'Ченнаи', 'Taipei': 'Тайбэй',
+  'Bengaluru': 'Бенгалуру', 'Bangkok': 'Бангкок', 'Lahore': 'Лахор',
+  'Santiago': 'Сантьяго', 'Madrid': 'Мадрид', 'Toronto': 'Торонто',
+  'Singapore': 'Сингапур', 'Baghdad': 'Багдад'
+}
+
+function localizedCountryFor(name) {
+  const country = geoSearchItems.find(place =>
+    place.kind === 'country' && place.name === name
+  )
+  return country ? localizedPlaceName(country) : name
+}
+
+function highlightCountry(item) {
+  if (selectedCountryOutline) {
+    earthMesh.remove(selectedCountryOutline)
+    selectedCountryOutline.geometry.dispose()
+    selectedCountryOutline.material.dispose()
+    selectedCountryOutline = null
+  }
+  const positions = []
+  for (const line of item.lines || []) {
+    for (let i = 1; i < line.length; i++) {
+      const [lonA, latA] = line[i - 1], [lonB, latB] = line[i]
+      if (Math.abs(lonB - lonA) > 180) continue
+      const a = ll2v(latA, lonA, 1.008), b = ll2v(latB, lonB, 1.008)
+      positions.push(a.x, a.y, a.z, b.x, b.y, b.z)
+    }
+  }
+  if (!positions.length) return
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  selectedCountryOutline = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({
+    color: '#ffd36e', transparent: true, opacity: 1, depthTest: true, depthWrite: false
+  }))
+  selectedCountryOutline.renderOrder = 13
+  selectedCountryOutline.layers.set(LAYERS.ENTIRE_SCENE)
+  earthMesh.add(selectedCountryOutline)
+}
+
+function focusPlace(item) {
+  $('searchResults').classList.remove('show')
+  searchInput.value = localizedPlaceName(item)
+  searchClear.style.display = 'block'
+  clearSelection(false)
+  if (item.kind === 'country') highlightCountry(item)
+  else if (item.kind === 'city') highlightCountry(geoSearchItems.find(place =>
+      place.kind === 'country' && place.name === item.country
+    ) || { lines: [] })
+  else highlightCountry({ lines: [] })
+  flyTo(item)
+}
+
 function renderStats() {
   const v = visibleEvents()
   $('stTotal').textContent = v.length
@@ -1286,7 +1389,7 @@ function renderFeed() {
   const list = [...v.filter(e => e.severity === 4).slice(0, 8), ...latest].filter((e, i, arr) => arr.indexOf(e) === i).slice(0, 16)
   $('feedMeta').textContent = `${v.length} активных точек`
   $('feedList').innerHTML = list.map(e =>
-    `<div class="ev" data-id="${esc(e.id)}" style="--c:${TYPES[e.type].color}"><b>${esc(e.title)}</b><span>${timeAgo(e.timestamp)} · ${SEV_LABEL[e.severity]}</span></div>`
+    `<div class="ev" data-id="${esc(e.id)}" style="--c:${eventColor(e)}"><b>${esc(e.title)}</b><span>${timeAgo(e.timestamp)} · ${SEV_LABEL[e.severity]}</span></div>`
   ).join('')
   $('feedList').querySelectorAll('.ev').forEach(el => el.onclick = () => selectEvent(el.dataset.id))
 }
@@ -1329,6 +1432,7 @@ function flyTo(e) {
 
 function selectEvent(id, fly = true) {
   const e = byId.get(String(id)); if (!e) return
+  highlightCountry({ lines: [] })
   rotationPause.selectionOpened()
   selected = e
   $('card').classList.remove('show')
@@ -1352,19 +1456,56 @@ searchInput.addEventListener('input', () => {
   const q = searchInput.value.trim().toLowerCase()
   searchClear.style.display = q ? 'block' : 'none'
   if (!q) { searchResults.classList.remove('show'); return }
+  const normalizedQuery = normalizedSearch(q)
   const matches = visibleEvents().filter(e =>
-    e.title.toLowerCase().includes(q) || e.place.toLowerCase().includes(q) || TYPES[e.type].label.toLowerCase().includes(q)
+    normalizedSearch(e.title).includes(normalizedQuery) ||
+    normalizedSearch(e.place).includes(normalizedQuery) ||
+    normalizedSearch(e.region).includes(normalizedQuery) ||
+    TYPES[e.type].label.toLowerCase().includes(q)
   ).sort((a, b) => b.severity - a.severity).slice(0, 10)
+  const placeMatches = geoSearchItems.filter(place =>
+    normalizedSearch(place.name).includes(normalizedQuery) ||
+    normalizedSearch(localizedPlaceName(place)).includes(normalizedQuery) ||
+    (place.kind === 'city' && normalizedSearch(place.country).includes(normalizedQuery))
+  ).slice(0, 8)
+  const regionMatches = [...new Set(visibleEvents()
+    .map(e => e.region.trim())
+    .filter(region => region && normalizedSearch(region).includes(normalizedQuery)))]
+    .slice(0, 5)
+    .map(region => {
+      const regionEvents = visibleEvents().filter(e => e.region.trim() === region)
+      return {
+        kind: 'region',
+        id: region,
+        name: region,
+        lat: regionEvents.reduce((sum, e) => sum + e.lat, 0) / regionEvents.length,
+        lon: regionEvents.reduce((sum, e) => sum + e.lon, 0) / regionEvents.length,
+        country: regionEvents[0]?.place || ''
+      }
+    })
 
-  if (!matches.length) {
+  if (!matches.length && !placeMatches.length && !regionMatches.length) {
     searchResults.innerHTML = `<div style="padding:8px 10px;font-size:11.5px;color:rgba(244,234,214,.55)">Ничего не найдено</div>`
   } else {
-    searchResults.innerHTML = matches.map(e =>
-      `<button class="sr-item" data-id="${esc(e.id)}" style="--c:${TYPES[e.type].color}"><i></i><b>${esc(e.title)}</b><small>${SEV_LABEL[e.severity]}</small></button>`
-    ).join('')
-    searchResults.querySelectorAll('.sr-item').forEach(btn => btn.onclick = () => {
+    const eventRows = matches.map(e =>
+      `<button class="sr-item" data-kind="event" data-id="${esc(e.id)}" style="--c:${eventColor(e)}"><i></i><b>${esc(e.title)}</b><small>${SEV_LABEL[e.severity]}</small></button>`
+    )
+    const placeRows = placeMatches.map((place, index) => {
+      const title = localizedPlaceName(place)
+      const subtitle = place.kind === 'country'
+        ? (IS_RUSSIAN ? 'Страна' : 'Country')
+        : localizedCountryFor(place.country)
+      return `<button class="sr-item" data-kind="${place.kind}" data-index="${index}" style="--c:#ffd36e"><i></i><b>${esc(title)}</b><small>${esc(subtitle)}</small></button>`
+    })
+    const regionRows = regionMatches.map((place, index) =>
+      `<button class="sr-item" data-kind="region" data-region-index="${index}" style="--c:#73cfff"><i></i><b>${esc(place.name)}</b><small>${esc(place.country)}</small></button>`
+    )
+    $('searchResults').innerHTML = [...eventRows, ...regionRows, ...placeRows].join('')
+    $('searchResults').querySelectorAll('.sr-item').forEach(btn => btn.onclick = () => {
       searchResults.classList.remove('show')
-      selectEvent(btn.dataset.id, true)
+      if (btn.dataset.kind === 'event') selectEvent(btn.dataset.id, true)
+      else if (btn.dataset.kind === 'region') focusPlace(regionMatches[Number(btn.dataset.regionIndex)])
+      else focusPlace(placeMatches[Number(btn.dataset.index)])
     })
   }
   searchResults.classList.add('show')
@@ -1431,6 +1572,10 @@ window.addEventListener('wheel', e => {
 /* ───────────── 13. PUBLIC ANDROID / COMPOSE BRIDGE ───────────── */
 window.OrbitGlobe = {
   setEvents(x, src) { if (src) source = src; return setEvents(x) },
+  setCountryNames(names) {
+    countryDisplayNames = names || {}
+    if (searchInput.value.trim()) searchInput.dispatchEvent(new Event('input'))
+  },
   restoreFocus(id) {
     const event = id == null ? null : byId.get(String(id))
     if (!event) return

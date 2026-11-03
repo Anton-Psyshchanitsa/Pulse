@@ -70,6 +70,7 @@
     <string name="value_unavailable">Нет данных</string>
     <string name="nearby_events_title">События поблизости</string>
     <string name="nearby_events_count">События поблизости · %1$d</string>
+    <string name="search_nearby_events">Поиск по названию, месту или координатам</string>
     <string name="severity_low">НИЗКИЙ</string>
     <string name="severity_medium">СРЕДНИЙ</string>
     <string name="severity_high">ВЫСОКИЙ</string>

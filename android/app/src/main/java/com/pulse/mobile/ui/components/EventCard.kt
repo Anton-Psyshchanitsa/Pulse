@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.pulse.mobile.R
 import com.pulse.mobile.domain.model.EventSeverity
 import com.pulse.mobile.domain.model.PulseEvent
+import com.pulse.mobile.ui.theme.PulseCritical
 import java.time.Duration
 import java.time.Instant
 
@@ -100,7 +101,7 @@ fun severityColor(severity: EventSeverity) = when (severity) {
     EventSeverity.LOW -> MaterialTheme.colorScheme.tertiary
     EventSeverity.MEDIUM -> MaterialTheme.colorScheme.secondary
     EventSeverity.HIGH -> MaterialTheme.colorScheme.error
-    EventSeverity.CRITICAL -> MaterialTheme.colorScheme.error
+    EventSeverity.CRITICAL -> PulseCritical
 }
 
 @Composable
