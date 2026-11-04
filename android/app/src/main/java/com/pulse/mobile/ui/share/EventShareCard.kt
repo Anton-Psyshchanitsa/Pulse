@@ -29,11 +29,6 @@ private const val CARD_WIDTH = 1080
 private const val CARD_HEIGHT = 1440
 private const val SHARE_CARD_MAX_AGE_MS = 24 * 60 * 60 * 1000L
 
-/**
- * Renders an offline event summary into app cache and shares it through a
- * temporary, read-only content URI. Old cards are retained briefly so target
- * apps can finish reading them after the Sharesheet closes.
- */
 fun shareEventSummary(context: Context, event: PulseEvent) {
     val cacheDirectory = File(context.cacheDir, "event-share-cards")
     if (!cacheDirectory.exists() && !cacheDirectory.mkdirs()) {
