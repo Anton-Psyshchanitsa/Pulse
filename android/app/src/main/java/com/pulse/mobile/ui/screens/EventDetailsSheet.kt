@@ -1,5 +1,7 @@
 package com.pulse.mobile.ui.screens
 
+import android.content.ActivityNotFoundException
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,8 +27,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +48,8 @@ import com.pulse.mobile.domain.model.EventSeverity
 import com.pulse.mobile.domain.model.EventType
 import com.pulse.mobile.domain.model.PulseEvent
 import com.pulse.mobile.ui.components.severityColor
+import com.pulse.mobile.ui.share.shareEventSummary
+import java.io.IOException
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
@@ -57,6 +64,7 @@ fun EventDetailsSheet(
 ) {
     var showNearbyEvents by remember { mutableStateOf(false) }
     var nearbyQuery by remember { mutableStateOf("") }
+    val context = LocalContext.current
     val accent = severityColor(event.severity)
     Surface(
         modifier = modifier
@@ -103,6 +111,38 @@ fun EventDetailsSheet(
                     color = Color(0xFFBEC6D7),
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis
+                )
+            }
+            OutlinedButton(
+                onClick = {
+                    try {
+                        shareEventSummary(context, event)
+                    } catch (_: IOException) {
+                        Toast.makeText(
+                            context,
+                            R.string.share_event_failed,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } catch (_: ActivityNotFoundException) {
+                        Toast.makeText(
+                            context,
+                            R.string.share_event_failed,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, accent.copy(alpha = 0.55f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = accent)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Share,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = stringResource(R.string.share_event),
+                    modifier = Modifier.padding(start = 8.dp)
                 )
             }
             Text(
