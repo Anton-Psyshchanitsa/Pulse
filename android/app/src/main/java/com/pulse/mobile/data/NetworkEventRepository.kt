@@ -55,6 +55,6 @@ class NetworkEventRepository(
 
     private companion object {
         const val TAG = "NetworkEventRepository"
-        const val CACHE_HOURS = 168
+        const val CACHE_HOURS = 336
     }
 }

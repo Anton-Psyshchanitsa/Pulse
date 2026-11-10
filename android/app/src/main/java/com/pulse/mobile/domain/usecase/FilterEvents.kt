@@ -19,6 +19,7 @@ class FilterEvents {
             when (timeRange) {
                 TimeRange.DAY -> Duration.ofDays(1)
                 TimeRange.WEEK -> Duration.ofDays(7)
+                TimeRange.TWO_WEEKS -> Duration.ofDays(14)
             }
         )
         val normalizedQuery = query.trim()

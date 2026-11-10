@@ -31,6 +31,7 @@
     <string name="filter_humanitarian">Гуманитарные</string>
     <string name="range_24h">24 часа</string>
     <string name="range_7d">7 дней</string>
+    <string name="range_14d">14 дней</string>
     <string name="timeline_title">Хронология событий</string>
     <string name="timeline_subtitle">Недавние события из подключённых источников</string>
     <string name="timeline_empty">За этот период событий нет.</string>
