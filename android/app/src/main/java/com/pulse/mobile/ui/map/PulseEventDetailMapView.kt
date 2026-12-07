@@ -19,6 +19,7 @@ import com.pulse.mobile.R
 import com.pulse.mobile.domain.model.PulseEvent
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
@@ -37,11 +38,13 @@ private const val DETAIL_SOURCE_ID = "pulse-detail-event"
 private const val DETAIL_LAYER_ID = "pulse-detail-marker"
 private const val NEARBY_SOURCE_ID = "pulse-nearby-events"
 private const val NEARBY_LAYER_ID = "pulse-nearby-markers"
+private const val EVENT_CAMERA_ANIMATION_MS = 550
 
 @Composable
 fun PulseEventDetailMapView(
     event: PulseEvent,
     nearbyEvents: List<PulseEvent>,
+    onEventSelected: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -76,6 +79,8 @@ fun PulseEventDetailMapView(
     }
     val latestNearbyFeatureCollection by rememberUpdatedState(nearbyFeatureCollection)
     val latestEvent by rememberUpdatedState(event)
+    val nearbyEventsById by rememberUpdatedState(nearbyEvents.associateBy { it.id.toString() })
+    val latestOnEventSelected by rememberUpdatedState(onEventSelected)
     var mapLibreMap by remember { mutableStateOf<MapLibreMap?>(null) }
     var centeredEventId by remember { mutableStateOf<String?>(null) }
     val mapView = remember(context, description) {
@@ -122,9 +127,9 @@ fun PulseEventDetailMapView(
                             CircleLayer(NEARBY_LAYER_ID, NEARBY_SOURCE_ID)
                                 .withProperties(
                                     circleColor("#FFD36E"),
-                                    circleRadius(5f),
+                                    circleRadius(7f),
                                     circleStrokeColor("#182033"),
-                                    circleStrokeWidth(1.5f)
+                                    circleStrokeWidth(2f)
                                 )
                         )
                         style.addSource(GeoJsonSource(DETAIL_SOURCE_ID, latestFeatureCollection))
@@ -139,6 +144,15 @@ fun PulseEventDetailMapView(
                         )
                         map.cameraPosition = eventCameraPosition(latestEvent)
                         centeredEventId = latestEvent.sourceEventId
+                        map.addOnMapClickListener { point ->
+                            val screenPoint = map.projection.toScreenLocation(point)
+                            val feature = map.queryRenderedFeatures(screenPoint, NEARBY_LAYER_ID)
+                                .firstOrNull()
+                            feature?.getStringProperty("event_id")
+                                ?.let { nearbyEventsById[it] }
+                                ?.let { latestOnEventSelected(it.id) }
+                            feature != null
+                        }
                     }
                 }
             }
@@ -149,8 +163,13 @@ fun PulseEventDetailMapView(
                     ?.setGeoJson(latestNearbyFeatureCollection)
                 map.style?.getSourceAs<GeoJsonSource>(DETAIL_SOURCE_ID)
                     ?.setGeoJson(latestFeatureCollection)
+                map.style?.getLayerAs<CircleLayer>(DETAIL_LAYER_ID)
+                    ?.setProperties(circleColor(MapEventStyle.severityColor(event.severity)))
                 if (centeredEventId != event.sourceEventId) {
-                    map.cameraPosition = eventCameraPosition(event)
+                    map.animateCamera(
+                        CameraUpdateFactory.newCameraPosition(eventCameraPosition(event)),
+                        EVENT_CAMERA_ANIMATION_MS
+                    )
                     centeredEventId = event.sourceEventId
                 }
             }

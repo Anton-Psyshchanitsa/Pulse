@@ -17,7 +17,9 @@ The app uses the backend Java 21 API contract independently from Android's Gradl
 The map provides independently enabled event layers for hazards, conflicts, humanitarian events, and other event types. Layer selection affects map markers only; timeline data and the shared category filters are unchanged.
 
 Tap a globe event or timeline card to open a separate MapLibre event-detail
-screen centered on that event and marked with its location.
+screen centered on that event and marked with its location. On the detail map,
+tap a nearby-event marker to smoothly recenter the map and transition to its
+event details.
 
 Event notifications are generated after a successful refresh when newly received events meet the selected severity. Android notification permission and the in-app setting are both required. This is refresh-based local alerting, not remote push delivery while the app is inactive.
 

@@ -2,6 +2,13 @@ package com.pulse.mobile.ui.screens
 
 import android.content.ActivityNotFoundException
 import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -98,20 +105,39 @@ fun EventDetailsSheet(
                     )
                 }
             }
-            Text(
-                text = event.title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-            if (event.description.isNotBlank() && event.description != event.title) {
-                Text(
-                    text = event.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFFBEC6D7),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
+            AnimatedContent(
+                targetState = event,
+                transitionSpec = {
+                    (
+                        fadeIn(tween(180)) +
+                            slideInVertically(tween(220)) { height -> height / 16 }
+                        ) togetherWith (
+                        fadeOut(tween(120)) +
+                            slideOutVertically(tween(180)) { height -> -height / 24 }
+                        )
+                },
+                label = "event-details-transition"
+            ) { displayedEvent ->
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text(
+                        text = displayedEvent.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    if (
+                        displayedEvent.description.isNotBlank() &&
+                        displayedEvent.description != displayedEvent.title
+                    ) {
+                        Text(
+                            text = displayedEvent.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFFBEC6D7),
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
             OutlinedButton(
                 onClick = {

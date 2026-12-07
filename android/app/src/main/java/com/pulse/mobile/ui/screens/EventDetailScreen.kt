@@ -22,6 +22,7 @@ fun EventDetailScreen(
         PulseEventDetailMapView(
             event = event,
             nearbyEvents = nearbyEvents,
+            onEventSelected = onEventSelected,
             modifier = Modifier.fillMaxSize()
         )
         EventDetailsSheet(
