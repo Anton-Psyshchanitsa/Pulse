@@ -6,6 +6,7 @@ import com.pulse.mobile.domain.model.PulseEvent
 import com.pulse.mobile.domain.model.TimeRange
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneOffset
 
 class FilterEvents {
     operator fun invoke(
@@ -15,13 +16,12 @@ class FilterEvents {
         query: String,
         now: Instant
     ): List<PulseEvent> {
-        val cutoff = now.minus(
-            when (timeRange) {
-                TimeRange.DAY -> Duration.ofDays(1)
-                TimeRange.WEEK -> Duration.ofDays(7)
-                TimeRange.TWO_WEEKS -> Duration.ofDays(14)
-            }
-        )
+        val cutoff = when (timeRange) {
+            TimeRange.DAY -> now.minus(Duration.ofDays(1))
+            TimeRange.WEEK -> now.minus(Duration.ofDays(7))
+            TimeRange.TWO_WEEKS -> now.minus(Duration.ofDays(14))
+            TimeRange.TWO_MONTHS -> now.atZone(ZoneOffset.UTC).minusMonths(2).toInstant()
+        }
         val normalizedQuery = query.trim()
 
         return events.asSequence()

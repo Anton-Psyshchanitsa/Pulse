@@ -1,19 +1,13 @@
 # Android local backend
 
-The Android app reads events from the Spring backend at `/api/events` and stores the latest successful response in Room. The app does not start the backend, its database, or event ingestion; a running app by itself cannot provide live events. Start the backend and its PostgreSQL dependency, then verify that `GET /api/events?hours=168` returns HTTP 200 with a JSON array. An empty array is a successful response and means the backend currently has no matching events; a connection failure means the app cannot reach the backend.
+The Android app reads events from the Spring backend at `/api/events` and stores the latest successful response in Room. The app requests up to 62 days so its default two-calendar-month timeline filter has enough data. The app does not start the backend, its database, or event ingestion; a running app by itself cannot provide live events. Start the backend and its PostgreSQL dependency, then verify that `GET /api/events?hours=1488` returns HTTP 200 with a JSON array. An empty array is a successful response and means the backend currently has no matching events; a connection failure means the app cannot reach the backend.
 
-Configure the backend root URL with the `PULSE_API_BASE_URL` Gradle property or environment variable. The default is `http://10.0.2.2:8080/`, which reaches the development computer from the standard Android emulator only. For example, build for that emulator with `.\gradlew :app:assembleDebug -PPULSE_API_BASE_URL=http://10.0.2.2:8080/`.
+Configure the backend root URL with the `PULSE_API_BASE_URL` Gradle property or environment variable. The debug default is `http://127.0.0.1:8080/`, intended for a physical device connected with ADB reverse. In PowerShell, run `adb reverse tcp:8080 tcp:8080` after connecting the device, then build/install with `.\gradlew.bat :app:installDebug`. Repeat the reverse command after reconnecting ADB or the device.
 
-On a physical device, `10.0.2.2` does not refer to the development computer. Connect both devices to the same Wi-Fi, find the computer's Wi-Fi IPv4 address with `ipconfig`, and install a build configured with that address, for example:
-
-```powershell
-.\gradlew.bat :app:installDebug -PPULSE_API_BASE_URL=http://192.168.1.20:8080/
-```
-
-Replace `192.168.1.20` with the computer's current Wi-Fi IPv4 address. If Windows Firewall blocks the backend, add an inbound TCP 8080 rule restricted to the local subnet (run PowerShell as Administrator):
+For the standard Android emulator, override the default because `127.0.0.1` refers to the emulator itself:
 
 ```powershell
-New-NetFirewallRule -DisplayName "Pulse backend TCP 8080" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8080 -RemoteAddress LocalSubnet -Profile Public
+.\gradlew.bat :app:installDebug -PPULSE_API_BASE_URL=http://10.0.2.2:8080/
 ```
 
 An HTTPS URL can be supplied for deployed environments. Do not put credentials in this URL or check local secrets into the repository.

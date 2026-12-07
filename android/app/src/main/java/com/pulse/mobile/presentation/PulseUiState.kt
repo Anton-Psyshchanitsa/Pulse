@@ -8,7 +8,7 @@ import java.time.Instant
 data class PulseUiState(
     val events: List<PulseEvent> = emptyList(),
     val category: EventCategory = EventCategory.ALL,
-    val timeRange: TimeRange = TimeRange.TWO_WEEKS,
+    val timeRange: TimeRange = TimeRange.TWO_MONTHS,
     val query: String = "",
     val selectedEvent: PulseEvent? = null,
     val isRefreshing: Boolean = true,

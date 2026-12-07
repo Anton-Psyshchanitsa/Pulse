@@ -8,7 +8,7 @@ plugins {
 
 val pulseApiBaseUrl = providers.gradleProperty("PULSE_API_BASE_URL")
     .orElse(providers.environmentVariable("PULSE_API_BASE_URL"))
-    .orElse("http://10.0.2.2:8080/")
+    .orElse("http://127.0.0.1:8080/")
     .get()
     .let { if (it.endsWith("/")) it else "$it/" }
     .also { configuredUrl ->

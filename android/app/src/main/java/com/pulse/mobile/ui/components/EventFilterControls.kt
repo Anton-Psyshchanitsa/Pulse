@@ -84,7 +84,7 @@ fun EventFilterControls(
             )
         }
         Spacer(Modifier.width(4.dp))
-        listOf(TimeRange.DAY, TimeRange.WEEK, TimeRange.TWO_WEEKS).forEach { item ->
+        listOf(TimeRange.DAY, TimeRange.WEEK, TimeRange.TWO_WEEKS, TimeRange.TWO_MONTHS).forEach { item ->
             FilterChip(
                 selected = timeRange == item,
                 onClick = { onTimeRangeSelected(item) },
@@ -107,4 +107,5 @@ private fun timeRangeLabel(timeRange: TimeRange): String = when (timeRange) {
     TimeRange.DAY -> stringResource(R.string.range_24h)
     TimeRange.WEEK -> stringResource(R.string.range_7d)
     TimeRange.TWO_WEEKS -> stringResource(R.string.range_14d)
+    TimeRange.TWO_MONTHS -> stringResource(R.string.range_2m)
 }

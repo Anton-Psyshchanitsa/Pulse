@@ -30,7 +30,8 @@ enum class EventCategory {
 enum class TimeRange {
     DAY,
     WEEK,
-    TWO_WEEKS
+    TWO_WEEKS,
+    TWO_MONTHS
 }
 
 data class PulseEvent(
